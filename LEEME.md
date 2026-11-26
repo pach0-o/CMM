@@ -18,6 +18,6 @@ GitHub Pages tarda ~1 minuto en mostrar la versión nueva.
 
 ## Antes de publicar
 
-- **Cambió el plan** (`plan_a_calendario.py`): corre `python cmm/generar_plan.py` para regenerar `plan.js`. Ese script solo funciona en `claude-pruebas`, no en el repo CMM.
+- **Cambió el plan** (se edita en el calendario de iCloud "21k sub 2hrs!"): corre `jarvis-voz/.venv/Scripts/python.exe -X utf8 cmm/generar_plan.py` para regenerar `plan.js`. Usa la conexión a iCloud de Jarvis, así que solo funciona en el PC, no en el repo CMM.
 - **Cambió la racha o la lectura de datos:** corre `node cmm/racha.test.js` y revisa que todo diga OK.
 - **Cambió `coach.txt`:** no hay que tocar nada en el iPhone; el atajo lo descarga cada vez.
