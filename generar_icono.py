@@ -1,4 +1,4 @@
-"""Genera cmm/icono.png (180x180), el ícono de Bidii en la pantalla de inicio del iPhone:
+"""Genera cmm/icono.png (180x180) y cmm/icono-512.png, el ícono de Bidii en la pantalla de inicio del iPhone:
 "bi" en Barlow Condensed sobre fondo oscuro, con el punto de la i en rojo de pista (como en el logo).
 Ejecutar:  .venv/Scripts/python.exe cmm/generar_icono.py
 """
@@ -48,4 +48,6 @@ ax.add_patch(Circle((centro_x, centro_y), diametro / 2, color=ROJO_PISTA))
 
 destino = CARPETA / "icono.png"
 fig.savefig(destino, dpi=100, facecolor=FONDO)
-print(f"Listo: {destino.name}")
+# La misma figura de 1,8 pulgadas, a más resolución: 512 px para Android y la pantalla de inicio grande
+fig.savefig(CARPETA / "icono-512.png", dpi=512 / 1.8, facecolor=FONDO)
+print(f"Listo: {destino.name} e icono-512.png")

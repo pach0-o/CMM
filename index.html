@@ -10,6 +10,7 @@
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icono.png">
 <meta name="apple-mobile-web-app-title" content="Bidii">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="icon" href="icono.png">
 <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#14171b" media="(prefers-color-scheme: dark)">
@@ -745,6 +746,9 @@ const claveGuardada = leerClave();
 if (claveGuardada) sincronizar(claveGuardada);
 else mostrarFormulario();
 $("pie").textContent = `Tus entrenos: en este teléfono y respaldados en tu buzón · ${entrenos.length} registrado${entrenos.length === 1 ? "" : "s"}`;
+
+// Para que abra sin internet (ver sw.js). El buzón no se guarda ahí.
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
 </script>
 </body>
 </html>
