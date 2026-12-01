@@ -377,6 +377,8 @@ function cargarPlanPropio() {
   try { const p = JSON.parse(localStorage.getItem(CLAVE_PLAN)); return Array.isArray(p) ? p : null; } catch { return null; }
 }
 const planPropio = cargarPlanPropio();
+// Sin clave guardada nadie ve el plan ni la carrera de Pacho: primero se crea la cuenta o se conecta el buzón
+const conCuenta = (() => { try { return !!localStorage.getItem("bidii.clave"); } catch { return false; } })();
 
 // --- Perfil (carrera, Z2, notas). Sin perfil guardado: los valores de Pacho, o nada si es otro usuario ---
 const CLAVE_PERFIL = "bidii.perfil";
@@ -384,7 +386,7 @@ function cargarPerfil() {
   try { const p = JSON.parse(localStorage.getItem(CLAVE_PERFIL)); return p && typeof p === "object" ? p : null; } catch { return null; }
 }
 const perfil = cargarPerfil();
-const carrera = perfil ? perfil.carrera : planPropio ? null : { nombre: "Media de Concepción", fecha: "2027-03-07" };
+const carrera = perfil ? perfil.carrera : planPropio || !conCuenta ? null : { nombre: "Media de Concepción", fecha: "2027-03-07" };
 const Z2 = perfil?.z2 ?? 155;
 function lunesDe(fechaIso) { return sumarDias(fechaIso, -((new Date(fechaIso + "T12:00:00Z").getUTCDay() + 6) % 7)); }
 // El plan propio no trae "S1 · ": la semana se cuenta desde el lunes de la primera sesión
@@ -394,7 +396,7 @@ function numerarSemanas(sesiones) {
   const inicio = lunesDe(ordenadas[0].fecha);
   return ordenadas.map((s) => ({ ...s, titulo: `S${Math.floor(diasEntre(inicio, s.fecha) / 7) + 1} · ${s.titulo}` }));
 }
-const PLAN = planPropio ? numerarSemanas(planPropio) : window.PLAN;
+const PLAN = planPropio ? numerarSemanas(planPropio) : conCuenta ? window.PLAN : [];
 const sinPlan = PLAN.length === 0;
 const totalSemanas = Math.max(0, ...PLAN.map((s) => Number(semanaDe(s.titulo)) || 0));
 
@@ -426,7 +428,12 @@ const textoSemana = planPropio ? `semana ${numSemana}` : `semana ${numSemana} de
 const titulo = $("hoy-titulo"), meta = $("hoy-meta");
 titulo.textContent = ""; // saca el "…" que se ve mientras carga
 
-if (sinPlan) {
+if (!conCuenta) {
+  titulo.textContent = "Bienvenido a Bidii";
+  meta.textContent = "Crea tu cuenta con el código de invitación que te mandaron, o conecta tu clave si ya tienes una.";
+  // Sin cuenta solo se ve la bienvenida y el Buzón: lo demás estaría vacío
+  for (const s of document.querySelectorAll("main > section:not(.bloque-hoy):not(#buzon)")) s.hidden = true;
+} else if (sinPlan) {
   titulo.textContent = "Carga tu semana";
   meta.textContent = "Más abajo, en Mi semana, anota las sesiones que te mandó tu coach.";
 } else if (sesionHoy && sesionHoy.estado === "hecha") {
@@ -571,9 +578,9 @@ async function sincronizar(clave) {
     return;
   }
   if (respuesta.status === 401) {
-    try { localStorage.removeItem(CLAVE_BUZON); } catch {}
-    $("buzon-estado").textContent = "El buzón no reconoció la clave.";
-    mostrarFormulario("Clave incorrecta. Revisa que esté completa, sin espacios.");
+    // Se recarga sin clave para que lo que se alcanzó a mostrar (el plan de la cuenta) desaparezca
+    try { localStorage.removeItem(CLAVE_BUZON); sessionStorage.setItem("bidii.claveMala", "1"); } catch {}
+    location.reload();
     return;
   }
   if (!respuesta.ok) { $("buzon-estado").textContent = "El buzón no respondió bien. Intenta más tarde."; return; }
@@ -740,11 +747,16 @@ $("buzon-form").addEventListener("submit", (ev) => {
   if (!clave) { mostrarFormulario("Escribe la clave del buzón."); return; }
   try { localStorage.setItem(CLAVE_BUZON, clave); } catch {}
   $("buzon-clave").value = "";
-  sincronizar(clave);
+  location.reload(); // al recargar se muestra el plan de la cuenta y sincronizar() revisa la clave
 });
 const claveGuardada = leerClave();
 if (claveGuardada) sincronizar(claveGuardada);
-else mostrarFormulario();
+else {
+  let claveMala = false;
+  try { claveMala = !!sessionStorage.getItem("bidii.claveMala"); sessionStorage.removeItem("bidii.claveMala"); } catch {}
+  if (claveMala) $("buzon-estado").textContent = "El buzón no reconoció la clave.";
+  mostrarFormulario(claveMala ? "Clave incorrecta. Revisa que esté completa, sin espacios." : "");
+}
 $("pie").textContent = `Tus entrenos: en este teléfono y respaldados en tu buzón · ${entrenos.length} registrado${entrenos.length === 1 ? "" : "s"}`;
 
 // Para que abra sin internet (ver sw.js). El buzón no se guarda ahí.
