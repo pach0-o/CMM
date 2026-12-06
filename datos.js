@@ -29,8 +29,11 @@ function normalizar(e) {
     fcMax: numero(e.fc_max),
     pctSobreZ2: numero(e.pct_sobre_z2),
     rodilla: numero(e.rodilla),
+    minutos: numero(e.minutos),
+    esfuerzo: numero(e.esfuerzo),
     sensacion: e.sensacion || "",
     feedback: e.feedback || "",
+    comentarioCoach: e.comentario_coach || "",
   };
 }
 

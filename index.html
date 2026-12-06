@@ -146,6 +146,21 @@ h2 { font: 700 22px/1.1 var(--display); margin: 0; letter-spacing: .01em; }
 .medidas .bien::before { background: var(--bien); border-radius: 50%; }
 .medidas .ojo::before { background: var(--ojo); clip-path: polygon(50% 0, 100% 100%, 0 100%); }
 .medidas li.mal::before { background: var(--mal); height: 3px; border-radius: 2px; } /* raya: la X queda reservada para "cumplida" */
+/* Semáforo de cumplimiento en "Esta semana": misma forma que las mediciones */
+.semaforo { display: inline-flex; align-items: center; gap: 5px; }
+.renglones .marca-estado.semaforo { color: var(--tinta); } /* el % en tinta: el color lo lleva la figura */
+.semaforo::before { content: ""; width: 9px; height: 9px; flex: none; }
+.semaforo.verde::before { background: var(--bien); border-radius: 50%; }
+.semaforo.amarillo::before { background: var(--ojo); clip-path: polygon(50% 0, 100% 100%, 0 100%); }
+.semaforo.rojo::before { background: var(--mal); height: 3px; border-radius: 2px; }
+.coach-dice { margin: 8px 0 0; padding: 8px 10px; border-left: 3px solid var(--plumon); font-size: 14px; white-space: pre-wrap; overflow-wrap: anywhere; }
+/* Carga semanal: barras simples, la de esta semana en plumón */
+.barras { display: grid; grid-template-columns: repeat(8, 1fr); gap: 6px; align-items: end; height: 90px; margin-top: 12px; border-bottom: var(--borde) solid var(--tinta); }
+.barras span { background: var(--cuadro-fuerte); border-radius: 3px 3px 0 0; min-height: 2px; }
+.barras span:last-child { background: var(--plumon); }
+.barras-eje { display: grid; grid-template-columns: repeat(8, 1fr); gap: 6px; font-size: 11px; color: var(--tenue); text-align: center; margin-top: 4px; }
+.forma { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 0; font-weight: 600; }
+.forma b { font: 800 26px/1 var(--display); display: block; }
 .feedback { white-space: pre-wrap; overflow-wrap: anywhere; margin: 12px 0 0; max-width: 65ch; }
 .vacio { color: var(--tenue); margin: 0; }
 
@@ -186,6 +201,16 @@ summary::marker, summary::-webkit-details-marker { color: var(--plumon); }
 .sesion-form { flex-wrap: wrap; }
 .sesion-form #sesion-texto { flex-basis: 100%; } /* el texto en su propia línea: en el teléfono no cabe junto a la fecha */
 .sesion-form button { padding: 10px 16px; }
+/* Lector del plan del coach y panel del coach */
+.perfil-form select { font: 16px var(--texto); color: var(--tinta); background: var(--papel); border: var(--borde) solid var(--tinta); border-radius: 6px; padding: 10px 12px; }
+.perfil-form input[type=file] { font-size: 14px; }
+.atleta { padding: 14px 0; border-bottom: 1px solid var(--cuadro-fuerte); }
+.atleta:first-of-type { border-top: var(--borde) solid var(--tinta); }
+.atleta h3 { font: 700 20px/1.2 var(--display); margin: 0; display: flex; justify-content: space-between; gap: 10px; }
+.atleta h3 small { font: 600 14px/1.2 var(--texto); color: var(--tenue); }
+.atleta .renglones { margin-top: 8px; border-top-width: 1px; }
+.alerta { color: var(--mal); font-weight: 600; font-size: 14px; margin: 6px 0 0; }
+.comentar { margin-top: 8px; }
 </style>
 </head>
 <body>
@@ -230,6 +255,14 @@ summary::marker, summary::-webkit-details-marker { color: var(--plumon); }
     <ol class="renglones" id="semana"></ol>
   </section>
 
+  <section class="seccion" id="carga" aria-labelledby="t-carga" hidden>
+    <h2 id="t-carga">Tu carga <small>minutos × esfuerzo</small></h2>
+    <div class="forma num" id="forma"></div>
+    <p class="vacio" id="forma-txt"></p>
+    <div class="barras" id="barras" aria-hidden="true"></div>
+    <div class="barras-eje num" id="barras-eje" aria-hidden="true"></div>
+  </section>
+
   <section id="feedback-ultimo" class="seccion" aria-labelledby="t-feedback">
     <h2 id="t-feedback">Último feedback</h2>
     <div id="feedback"></div>
@@ -244,6 +277,30 @@ summary::marker, summary::-webkit-details-marker { color: var(--plumon); }
     <details>
       <summary id="t-plan">Plan completo</summary>
       <div id="plan"></div>
+    </details>
+  </section>
+
+  <section class="seccion" id="mi-equipo" aria-labelledby="t-equipo" hidden>
+    <h2 id="t-equipo">Mi equipo <small class="num" id="equipo-resumen"></small></h2>
+    <div id="atletas"></div>
+  </section>
+
+  <section class="seccion" id="lector" hidden>
+    <details id="lector-detalle">
+      <summary>Cargar el plan del coach</summary>
+      <p class="vacio">Sube el PDF o una foto, o pega el mensaje de WhatsApp. La IA lo pasa a sesiones y tú las revisas antes de guardar.</p>
+      <form class="perfil-form" id="lector-form">
+        <label id="lector-para-label" hidden>¿Para quién? <select id="lector-para"></select></label>
+        <label>Archivo (PDF o foto) <input id="lector-archivo" type="file" accept="application/pdf,image/*"></label>
+        <label>O pega el texto <textarea id="lector-texto" rows="4" maxlength="12000" placeholder="Lunes: 40' Z2&#10;Miércoles: 10' + 4×3' + 5'"></textarea></label>
+        <label>Si el plan no trae fechas, la semana parte el lunes <input id="lector-lunes" type="date"></label>
+        <button type="submit">Leer plan</button>
+      </form>
+      <p class="buzon-error" id="lector-error" hidden></p>
+      <div id="lector-resultado" hidden>
+        <ol class="renglones" id="lector-sesiones"></ol>
+        <div class="botones"><button type="button" class="boton-texto" id="lector-guardar">Guardar estas sesiones</button><button type="button" class="boton-texto" id="lector-cancelar">Descartar</button></div>
+      </div>
     </details>
   </section>
 
@@ -272,6 +329,7 @@ summary::marker, summary::-webkit-details-marker { color: var(--plumon); }
         <button type="submit">Guardar perfil</button>
       </form>
       <p class="buzon-error" id="perfil-error" hidden></p>
+      <p class="vacio" id="mi-coach" hidden></p>
     </details>
   </section>
 
@@ -300,7 +358,11 @@ summary::marker, summary::-webkit-details-marker { color: var(--plumon); }
       </div>
     </details>
     <div id="invitar" hidden>
-      <button type="button" class="boton-texto" id="invitar-btn">Invitar a alguien</button>
+      <div class="botones">
+        <button type="button" class="boton-texto" id="invitar-atleta">Invitar a un atleta</button>
+        <button type="button" class="boton-texto" id="invitar-btn">Invitar a alguien</button>
+      </div>
+      <p class="vacio">Un atleta queda en tu equipo: verás sus entrenos y podrás cargarle el plan. "Alguien" tiene su cuenta aparte.</p>
       <p class="vacio" id="invitar-txt" aria-live="polite"></p>
     </div>
   </section>
@@ -311,6 +373,7 @@ summary::marker, summary::-webkit-details-marker { color: var(--plumon); }
 <script src="plan.js"></script>
 <script src="racha.js"></script>
 <script src="datos.js"></script>
+<script src="cumplimiento.js"></script>
 <script>
 const CLAVE = "cmm.entrenos";
 const DIAS_CORTOS = ["dom", "lun", "mar", "mié", "jue", "vie", "sáb"];
@@ -406,6 +469,11 @@ const hoy = /^\d{4}-\d{2}-\d{2}$/.test(new URLSearchParams(location.search).get(
   ? new URLSearchParams(location.search).get("hoy") : hoyLocal();
 const { racha, mejor, estados } = calcularRacha(PLAN, entrenos, hoy);
 
+// Qué sesión del plan cumplió cada entreno (para el semáforo); los que no cumplen ninguna son salidas extra
+const sesionDe = {};
+for (const s of estados) if (s.entreno) sesionDe[s.entreno] = s;
+const porFecha = Object.fromEntries(entrenos.map((e) => [e.fecha, e]));
+
 // --- Cabecera y dorsal ---
 if (carrera) {
   $("faltan").textContent = Math.max(0, diasEntre(hoy, carrera.fecha));
@@ -487,6 +555,13 @@ for (const s of estados) {
   $("cadena").append(c);
 }
 
+// Estado de una sesión; si está cumplida y hay cómo medirla, con su color y % del plan
+function marcaDe(s) {
+  const m = el("span", "marca-estado e-" + s.estado, s.fecha === hoy && s.estado !== "hecha" ? "hoy" : NOMBRE_ESTADO[s.estado]);
+  const c = s.estado === "hecha" && cumplimiento(s.titulo, porFecha[s.entreno]);
+  if (c) { m.classList.add("semaforo", c.color); m.textContent = `${c.pct}%`; m.title = `cumplida · ${c.pct}% de lo planificado`; }
+  return m;
+}
 // --- Semana (la semana del plan de hoy, o la próxima) ---
 for (const s of estados.filter((x) => semanaDe(x.titulo) === numSemana)) {
   const li = el("li", s.fecha === hoy ? "hoy-fila" : "");
@@ -495,16 +570,20 @@ for (const s of estados.filter((x) => semanaDe(x.titulo) === numSemana)) {
     el("span", "que", sinPrefijo(s.titulo)),
     s.estado === "futura" && s.fecha !== hoy
       ? el("span", "marca-estado dato", datoDe(s.titulo) || "—")
-      : el("span", "marca-estado e-" + s.estado, s.fecha === hoy && s.estado !== "hecha" ? "hoy" : NOMBRE_ESTADO[s.estado]),
+      : marcaDe(s),
   );
   $("semana").append(li);
 }
 $("t-semana").textContent = numSemana ? textoSemana[0].toUpperCase() + textoSemana.slice(1) : "Esta semana";
 
 // --- Mediciones de un entreno (color + valor escrito) ---
-function medidasDe(e) {
+function medidasDe(e, s = sesionDe[e.fecha]) {
   const m = el("ul", "medidas num");
+  const c = s && cumplimiento(s.titulo, e);
+  if (c) m.append(el("li", { verde: "bien", amarillo: "ojo", rojo: "mal" }[c.color], `Plan ${c.pct}%`));
   if (e.km != null) m.append(el("li", "", `${unDecimal(e.km)} km`));
+  if (e.minutos != null) m.append(el("li", "", `${Math.round(e.minutos)} min`));
+  if (e.esfuerzo != null) m.append(el("li", "", `Esfuerzo ${e.esfuerzo}/10`));
   if (e.fcMedia != null) m.append(el("li", e.fcMedia <= Z2 ? "bien" : "ojo", `FC ${Math.round(e.fcMedia)}`));
   if (e.pctSobreZ2 != null) m.append(el("li", e.pctSobreZ2 <= 10 ? "bien" : e.pctSobreZ2 <= 30 ? "ojo" : "mal", `${Math.round(e.pctSobreZ2)}% sobre Z2`));
   if (e.rodilla != null) m.append(el("li", e.rodilla > 3 ? "mal" : e.rodilla > 1 ? "ojo" : "bien", `Dolor ${e.rodilla}/10`));
@@ -514,6 +593,7 @@ function bloqueFeedback(destino, e, conFecha) {
   if (conFecha) destino.append(el("p", "vacio", `${bonita(e.fecha)}${e.hora ? " · " + e.hora : ""}${e.sesion ? " · " + sinPrefijo(e.sesion) : ""}`));
   destino.append(medidasDe(e));
   destino.append(el("p", "feedback", e.feedback || "Sin texto de Claude en este entreno."));
+  if (e.comentarioCoach) destino.append(el("p", "coach-dice", `Tu coach: ${e.comentarioCoach}`));
 }
 
 // --- Feedback: si ya corriste hoy, va arriba; si no, el último va más abajo ---
@@ -528,14 +608,34 @@ if (u && u.fecha === hoy) {
   $("feedback").append(el("p", "vacio", "Aún no hay entrenos. Cuando termines de correr, el atajo Bidii envía tu entreno y el feedback del coach aparece aquí."));
 }
 
+// --- Carga: estado físico, fatiga y forma (solo si el atajo manda minutos y esfuerzo) ---
+const forma = formaYFatiga(entrenos, hoy);
+if (forma && conCuenta) {
+  $("carga").hidden = false;
+  for (const [nombre, valor] of [["Estado físico", forma.fisico], ["Fatiga", forma.fatiga], ["Forma", forma.forma]]) {
+    const d = el("div"); d.append(el("b", "", valor), nombre); $("forma").append(d);
+  }
+  $("forma-txt").textContent = forma.forma < -20 ? "Vienes muy cargado: cuida el descanso y el sueño."
+    : forma.forma < 0 ? "Estás entrenando fuerte: es normal sentir algo de cansancio."
+    : "Estás fresco: buen momento para una sesión exigente o para competir.";
+  const semanas = cargaSemanal(entrenos, hoy);
+  const maxima = Math.max(1, ...semanas.map((x) => x.carga));
+  for (const x of semanas) {
+    const barra = el("span"); barra.style.height = `${(x.carga / maxima) * 100}%`; barra.title = `${bonita(x.lunes)}: ${x.carga}`;
+    $("barras").append(barra);
+    $("barras-eje").append(el("span", "", x.lunes.slice(8) + "/" + x.lunes.slice(5, 7)));
+  }
+}
+
 // --- Historial ---
 if (entrenos.length) {
   for (const e of entrenos) {
     const li = el("li");
     const fila = el("div", "h-fila");
-    fila.append(el("b", "num", bonita(e.fecha)), el("span", "tenue", e.sesion ? sinPrefijo(e.sesion) : "Salida extra"));
+    fila.append(el("b", "num", bonita(e.fecha)), el("span", "tenue", sesionDe[e.fecha] ? sinPrefijo(sesionDe[e.fecha].titulo) : e.sesion ? sinPrefijo(e.sesion) : "Salida extra"));
     li.append(fila, medidasDe(e));
     if (e.sensacion) li.append(el("p", "cita", `“${e.sensacion}”`));
+    if (e.comentarioCoach) li.append(el("p", "coach-dice", `Tu coach: ${e.comentarioCoach}`));
     $("historial").append(li);
   }
 } else {
@@ -594,8 +694,9 @@ async function sincronizar(clave) {
   $("mi-perfil").hidden = false;
   $("registro-form").hidden = true;
   mostrarClave(clave, false);
-  // shortcut: solo el casillero de Pacho no tiene plan propio, así que es el único que ve "Invitar"; con más admins, que el buzón diga quién es admin
-  $("invitar").hidden = !!planPropio;
+  $("invitar").hidden = false;
+  cargarEquipo(clave);
+  cargarCoach(clave);
   const planCambio = await traerDelBuzon(clave, "/plan", CLAVE_PLAN, planPropio);
   const perfilCambio = await traerDelBuzon(clave, "/perfil", CLAVE_PERFIL, perfil);
   if (!cambiados.length && !planCambio && !perfilCambio) return;
@@ -694,6 +795,152 @@ if (planPropio) {
     guardarPlan([...planPropio, { fecha, titulo: texto, hora: null }]);
   });
 }
+// --- Mi coach: el atleta ve quién es y puede dejar de compartir ---
+async function cargarCoach(clave) {
+  const coach = await fetch(`${BUZON}/coach`, { headers: { Authorization: `Bearer ${clave}` }, cache: "no-store" })
+    .then((r) => (r.ok ? r.json() : null)).catch(() => null);
+  if (!coach) return;
+  const p = $("mi-coach");
+  p.hidden = false;
+  p.textContent = `Tu coach: ${coach.nombre}. Ve tu plan y tus entrenos. `;
+  const quitar = el("button", "boton-texto", "Dejar de compartir");
+  quitar.type = "button";
+  quitar.addEventListener("click", async () => {
+    if (!confirm(`¿Dejar de compartir tus datos con ${coach.nombre}?`)) return;
+    await fetch(`${BUZON}/coach`, { method: "DELETE", headers: { Authorization: `Bearer ${clave}` } }).catch(() => {});
+    p.textContent = "Ya no compartes tus datos con un coach.";
+  });
+  p.append(quitar);
+}
+
+// --- Mi equipo (panel del coach): semáforo de la semana, racha y alertas de cada atleta ---
+let equipo = [];
+async function cargarEquipo(clave) {
+  equipo = await fetch(`${BUZON}/equipo`, { headers: { Authorization: `Bearer ${clave}` }, cache: "no-store" })
+    .then((r) => (r.ok ? r.json() : [])).catch(() => []);
+  $("atletas").textContent = "";
+  $("mi-equipo").hidden = !equipo.length;
+  prepararLector();
+  if (!equipo.length) return;
+  const lunes = lunesDe(hoy), domingo = sumarDias(lunes, 6);
+  let alertas = 0;
+  for (const a of equipo) {
+    const plan = numerarSemanas(a.plan);
+    const susEntrenos = a.entrenos.map(normalizar).filter(Boolean).sort((x, y) => y.fecha.localeCompare(x.fecha));
+    const r = calcularRacha(plan, susEntrenos, hoy);
+    const fechaEntreno = Object.fromEntries(susEntrenos.map((e) => [e.fecha, e]));
+    const caja = el("article", "atleta");
+    const h = el("h3", "", a.perfil?.nombre || "Atleta");
+    h.append(el("small", "num", `racha ${r.racha}`));
+    caja.append(h);
+    const semana = r.estados.filter((s) => s.fecha >= lunes && s.fecha <= domingo);
+    const lista = el("ol", "renglones");
+    for (const s of semana) {
+      const c = s.estado === "hecha" && cumplimiento(s.titulo, fechaEntreno[s.entreno]);
+      const marca = el("span", "marca-estado e-" + s.estado, c ? `${c.pct}%` : s.estado === "futura" ? "" : NOMBRE_ESTADO[s.estado]);
+      if (c) marca.classList.add("semaforo", c.color);
+      const li = el("li");
+      li.append(el("span", "fecha num", bonita(s.fecha)), el("span", "que", sinPrefijo(s.titulo)), marca);
+      lista.append(li);
+    }
+    caja.append(semana.length ? lista : el("p", "vacio", "Sin sesiones cargadas esta semana."));
+    const u = susEntrenos[0];
+    if (u) {
+      caja.append(el("p", "vacio", `Último: ${bonita(u.fecha)}${u.sensacion ? ` · “${u.sensacion}”` : ""}`), medidasDe(u, r.estados.find((s) => s.entreno === u.fecha)));
+      const motivos = [];
+      if (u.rodilla > 3) motivos.push(`dolor ${u.rodilla}/10`);
+      if (u.pctSobreZ2 > 30) motivos.push(`${Math.round(u.pctSobreZ2)}% sobre Z2`);
+      if (motivos.length) { alertas++; caja.append(el("p", "alerta", `Ojo: ${motivos.join(" · ")}`)); }
+      // Comentario del coach sobre el último entreno
+      const form = el("form", "buzon-form comentar");
+      const campo = el("input"); campo.maxLength = 500; campo.placeholder = "Comentario para tu atleta"; campo.value = u.comentarioCoach || "";
+      campo.setAttribute("aria-label", `Comentario para ${a.perfil?.nombre || "tu atleta"}`);
+      const boton = el("button", "", "Enviar"); boton.type = "submit";
+      form.append(campo, boton);
+      form.addEventListener("submit", async (ev) => {
+        ev.preventDefault();
+        boton.textContent = "…";
+        const ok = await fetch(`${BUZON}/equipo/comentario`, {
+          method: "POST", headers: { Authorization: `Bearer ${clave}`, "Content-Type": "application/json" },
+          body: JSON.stringify({ atleta: a.id, fecha: u.fecha, texto: campo.value }),
+        }).then((x) => x.ok).catch(() => false);
+        boton.textContent = ok ? "Enviado ✓" : "Reintentar";
+      });
+      caja.append(form);
+    } else {
+      caja.append(el("p", "vacio", "Aún no registra entrenos."));
+    }
+    $("atletas").append(caja);
+  }
+  $("equipo-resumen").textContent = `${equipo.length} atleta${equipo.length === 1 ? "" : "s"}${alertas ? ` · ${alertas} con alerta` : ""}`;
+}
+
+// --- Lector del plan del coach: PDF, foto o texto → sesiones para revisar y guardar ---
+function prepararLector() {
+  const destinos = [];
+  if (planPropio) destinos.push(["", "Mi plan"]);
+  for (const a of equipo) destinos.push([a.id, a.perfil?.nombre || "Atleta"]);
+  $("lector").hidden = !destinos.length;
+  $("lector-para").textContent = "";
+  for (const [valor, nombre] of destinos) { const o = el("option", "", nombre); o.value = valor; $("lector-para").append(o); }
+  $("lector-para-label").hidden = destinos.length < 2;
+}
+{
+  // Por defecto, la semana que viene (el plan suele llegar el fin de semana)
+  $("lector-lunes").value = sumarDias(lunesDe(hoy), 7);
+  let leidas = [];
+  const error = (texto) => { $("lector-error").className = "buzon-error"; $("lector-error").textContent = texto; $("lector-error").hidden = !texto; };
+  $("lector-form").addEventListener("submit", async (ev) => {
+    ev.preventDefault();
+    error("");
+    const archivo = $("lector-archivo").files[0], texto = $("lector-texto").value.trim();
+    if (!archivo && !texto) { error("Sube un archivo o pega el texto del plan."); return; }
+    if (archivo && archivo.size > 5_000_000) { error("El archivo pesa más de 5 MB."); return; }
+    const boton = $("lector-form").querySelector("button");
+    boton.textContent = "Leyendo…"; boton.disabled = true;
+    const parametros = new URLSearchParams({ lunes: $("lector-lunes").value, hoy });
+    if (archivo) parametros.set("nombre", archivo.name);
+    let r = null;
+    try {
+      r = await fetch(`${BUZON}/leer-plan?${parametros}`, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${leerClave()}`, "Content-Type": archivo ? archivo.type || "application/pdf" : "application/json" },
+        body: archivo || JSON.stringify({ texto }),
+      });
+    } catch {}
+    boton.textContent = "Leer plan"; boton.disabled = false;
+    const datos = r ? await r.json().catch(() => ({})) : {};
+    if (!r || !r.ok) { error(datos.error || "No pude leer el plan. Revisa la conexión."); return; }
+    leidas = datos.sesiones;
+    $("lector-sesiones").textContent = "";
+    for (const s of leidas) {
+      const li = el("li");
+      li.append(el("span", "fecha num", bonita(s.fecha)), el("span", "que", s.titulo), el("span", "marca-estado dato", datoDe(s.titulo) || ""));
+      $("lector-sesiones").append(li);
+    }
+    $("lector-resultado").hidden = false;
+  });
+  $("lector-cancelar").addEventListener("click", () => { $("lector-resultado").hidden = true; leidas = []; });
+  $("lector-guardar").addEventListener("click", async () => {
+    // Las sesiones leídas reemplazan las del mismo día; las demás se mantienen
+    const mezclar = (actual) => [...actual.filter((s) => !leidas.some((n) => n.fecha === s.fecha)), ...leidas];
+    const para = $("lector-para").value;
+    if (!para) { guardarPlan(mezclar(planPropio || [])); return; }
+    const atleta = equipo.find((a) => a.id === para);
+    const ok = await fetch(`${BUZON}/equipo/plan`, {
+      method: "POST", headers: { Authorization: `Bearer ${leerClave()}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ atleta: para, plan: mezclar(atleta.plan) }),
+    }).then((x) => x.ok).catch(() => false);
+    if (!ok) { error("No pude guardar el plan. Intenta de nuevo."); return; }
+    $("lector-resultado").hidden = true;
+    error("");
+    $("lector-error").className = "vacio";
+    $("lector-error").hidden = false;
+    $("lector-error").textContent = `Plan guardado para ${atleta.perfil?.nombre || "tu atleta"} ✓`;
+    cargarEquipo(leerClave());
+  });
+}
+
 // --- Cuenta: crear con invitación, ver la clave e invitar ---
 function mostrarClave(clave, recienCreada) {
   $("mi-clave").hidden = false;
@@ -729,18 +976,26 @@ $("registro-form").addEventListener("submit", async (ev) => {
   $("registro-form").hidden = true;
   $("buzon-form").hidden = true;
   $("buzon-error").hidden = true;
-  $("buzon-estado").textContent = "Tu buzón está listo.";
+  $("buzon-estado").textContent = datos.coach
+    ? `Tu buzón está listo. Tu coach, ${datos.coach}, podrá ver tu plan y tus entrenos (puedes dejar de compartir en Mi perfil).`
+    : "Tu buzón está listo.";
   mostrarClave(datos.clave, true);
 });
-$("invitar-btn").addEventListener("click", async () => {
+async function invitar(atleta) {
   $("invitar-txt").textContent = "Pidiendo un código…";
   let r = null;
-  try { r = await fetch(`${BUZON}/invitacion`, { method: "POST", headers: { Authorization: `Bearer ${leerClave()}` } }); } catch {}
+  try {
+    r = await fetch(`${BUZON}/invitacion`, {
+      method: "POST", headers: { Authorization: `Bearer ${leerClave()}`, "Content-Type": "application/json" }, body: JSON.stringify({ atleta }),
+    });
+  } catch {}
   const datos = r ? await r.json().catch(() => ({})) : {};
   $("invitar-txt").textContent = datos.codigo
     ? `Código: ${datos.codigo}. Vale 7 días y sirve una sola vez. Mándaselo junto con el link de la app.`
     : datos.error || "No pude pedir el código. Revisa la conexión.";
-});
+}
+$("invitar-btn").addEventListener("click", () => invitar(false));
+$("invitar-atleta").addEventListener("click", () => invitar(true));
 $("buzon-form").addEventListener("submit", (ev) => {
   ev.preventDefault();
   const clave = $("buzon-clave").value.trim();
