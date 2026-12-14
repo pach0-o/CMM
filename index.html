@@ -246,6 +246,11 @@ summary::marker, summary::-webkit-details-marker { color: var(--plumon); }
 .imprevisto-texto input { font: inherit; font-size: 16px; color: var(--tinta); background: var(--papel); border: var(--borde) solid var(--tinta); border-radius: 6px; padding: 10px 12px; }
 .imprevisto-form button { justify-self: start; font: 800 expanded 14px/1 var(--display); text-transform: uppercase; letter-spacing: .02em; border-radius: 99px; cursor: pointer; background: var(--plumon); color: var(--papel); border: 0; padding: 12px 18px; }
 .imprevisto-nota { font-size: 13px; margin: 10px 0 0; }
+/* Respuestas después del atajo y entreno anotado a mano (reusan los chips del imprevisto) */
+.como-te-fue { margin-top: 14px; padding: 16px; background: var(--tarjeta); border-radius: 14px; }
+.como-titulo { font: 800 expanded 16px/1.1 var(--display); text-transform: uppercase; margin: 0; }
+.a-mano-fila { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
+.a-mano-fila input { min-width: 0; }
 .imprevistos-lista { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 10px; }
 .imprevistos-lista li { border-left: 3px solid var(--plumon); padding: 4px 0 4px 12px; font-size: 15px; }
 .imprevistos-lista p { margin: 4px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; }
@@ -286,7 +291,31 @@ summary::marker, summary::-webkit-details-marker { color: var(--plumon); }
       <p class="tenue imprevisto-nota">Bidii propone, pero no cambia tu plan. Si tienes coach, le avisa para que decida.</p>
       <ul id="imprevistos-lista" class="imprevistos-lista"></ul>
     </details>
+    <details id="a-mano" class="imprevisto" hidden>
+      <summary>Anotar entreno a mano</summary>
+      <form id="a-mano-form" class="imprevisto-form">
+        <div class="a-mano-fila">
+          <label class="imprevisto-texto">Fecha<input type="date" name="fecha" required></label>
+          <label class="imprevisto-texto">Km<input type="number" name="km" min="1" max="100" step="0.01" inputmode="decimal" required></label>
+          <label class="imprevisto-texto">Minutos<input type="number" name="minutos" min="1" max="600" step="1" inputmode="numeric"></label>
+        </div>
+        <fieldset class="motivos"><legend>Esfuerzo (1 muy suave · 10 a tope)</legend><label><input type="radio" name="esfuerzo" value="1" required>1</label><label><input type="radio" name="esfuerzo" value="2">2</label><label><input type="radio" name="esfuerzo" value="3">3</label><label><input type="radio" name="esfuerzo" value="4">4</label><label><input type="radio" name="esfuerzo" value="5">5</label><label><input type="radio" name="esfuerzo" value="6">6</label><label><input type="radio" name="esfuerzo" value="7">7</label><label><input type="radio" name="esfuerzo" value="8">8</label><label><input type="radio" name="esfuerzo" value="9">9</label><label><input type="radio" name="esfuerzo" value="10">10</label></fieldset>
+        <fieldset class="motivos"><legend>Dolor o molestia (0 nada)</legend><label><input type="radio" name="rodilla" value="0">0</label><label><input type="radio" name="rodilla" value="1">1</label><label><input type="radio" name="rodilla" value="2">2</label><label><input type="radio" name="rodilla" value="3">3</label><label><input type="radio" name="rodilla" value="4">4</label><label><input type="radio" name="rodilla" value="5">5</label><label><input type="radio" name="rodilla" value="6">6</label><label><input type="radio" name="rodilla" value="7">7</label><label><input type="radio" name="rodilla" value="8">8</label><label><input type="radio" name="rodilla" value="9">9</label><label><input type="radio" name="rodilla" value="10">10</label></fieldset>
+        <label class="imprevisto-texto">¿Cómo te sentiste? (opcional)<input name="sensacion" maxlength="300" autocomplete="off"></label>
+        <button type="submit">Guardar entreno</button>
+        <p class="tenue imprevisto-nota" id="a-mano-msg" hidden></p>
+      </form>
+    </details>
   </section>
+
+  <form id="como-te-fue" class="imprevisto-form como-te-fue" hidden>
+    <p class="como-titulo">¿Qué tan duro fue?</p>
+    <fieldset class="motivos"><legend>Esfuerzo (1 muy suave · 10 a tope)</legend><label><input type="radio" name="esfuerzo" value="1" required>1</label><label><input type="radio" name="esfuerzo" value="2">2</label><label><input type="radio" name="esfuerzo" value="3">3</label><label><input type="radio" name="esfuerzo" value="4">4</label><label><input type="radio" name="esfuerzo" value="5">5</label><label><input type="radio" name="esfuerzo" value="6">6</label><label><input type="radio" name="esfuerzo" value="7">7</label><label><input type="radio" name="esfuerzo" value="8">8</label><label><input type="radio" name="esfuerzo" value="9">9</label><label><input type="radio" name="esfuerzo" value="10">10</label></fieldset>
+    <fieldset class="motivos"><legend>Dolor o molestia (0 nada)</legend><label><input type="radio" name="rodilla" value="0">0</label><label><input type="radio" name="rodilla" value="1">1</label><label><input type="radio" name="rodilla" value="2">2</label><label><input type="radio" name="rodilla" value="3">3</label><label><input type="radio" name="rodilla" value="4">4</label><label><input type="radio" name="rodilla" value="5">5</label><label><input type="radio" name="rodilla" value="6">6</label><label><input type="radio" name="rodilla" value="7">7</label><label><input type="radio" name="rodilla" value="8">8</label><label><input type="radio" name="rodilla" value="9">9</label><label><input type="radio" name="rodilla" value="10">10</label></fieldset>
+    <label class="imprevisto-texto">¿Cómo te sentiste? (opcional)<input name="sensacion" maxlength="300" autocomplete="off"></label>
+    <button type="submit">Guardar</button>
+    <p class="tenue imprevisto-nota" id="como-msg">Con esto Bidii te escribe un feedback más preciso.</p>
+  </form>
 
   <section id="feedback-hoy" class="seccion" aria-labelledby="t-feedback-hoy" hidden>
     <h2 id="t-feedback-hoy">Cómo te fue</h2>
@@ -806,6 +835,7 @@ async function sincronizar(clave) {
   cargarEquipo(clave);
   cargarCoach(clave);
   cargarImprevistos(clave);
+  prepararRespuestas(clave);
   const planCambio = await traerDelBuzon(clave, "/plan", CLAVE_PLAN, planPropio);
   const perfilCambio = await traerDelBuzon(clave, "/perfil", CLAVE_PERFIL, perfil);
   if (!cambiados.length && !planCambio && !perfilCambio) return;
@@ -937,6 +967,57 @@ async function cargarImprevistos(clave) {
     if (r.coach) li.append(el("p", "tenue", `Le avisé a ${r.coach}: lo verá en su panel.`));
     $("imprevistos-lista").prepend(li);
     ev.target.reset();
+  };
+}
+
+// --- Lo que el atajo no pregunta: esfuerzo, dolor y sensación se responden aquí ---
+// Las elecciones del formulario como números (las vacías no se mandan)
+function respuestasDe(form) {
+  const datos = {};
+  for (const campo of ["esfuerzo", "rodilla"]) if (form[campo].value !== "") datos[campo] = Number(form[campo].value);
+  if (form.sensacion.value.trim()) datos.sensacion = form.sensacion.value.trim();
+  return datos;
+}
+async function enviarAlBuzon(clave, ruta, datos) {
+  return fetch(`${BUZON}${ruta}`, {
+    method: "POST", headers: { Authorization: `Bearer ${clave}`, "Content-Type": "application/json" }, body: JSON.stringify(datos),
+  }).then((x) => (x.ok ? x.json() : null)).catch(() => null);
+}
+function prepararRespuestas(clave) {
+  // El último entreno (de hoy o ayer) sin esfuerzo: se pregunta bajo su feedback
+  const u = entrenos[0];
+  const form = $("como-te-fue");
+  if (u && u.fecha >= sumarDias(hoy, -1) && u.esfuerzo == null) {
+    (u.fecha === hoy ? $("feedback-hoy-cuerpo") : $("feedback")).append(form);
+    form.hidden = false;
+    form.onsubmit = async (ev) => {
+      ev.preventDefault();
+      const boton = form.querySelector("button");
+      boton.disabled = true; boton.textContent = "Pensando…";
+      const r = await enviarAlBuzon(clave, "/entreno/respuestas", { fecha: u.fecha, ...respuestasDe(form) });
+      boton.disabled = false; boton.textContent = "Guardar";
+      if (!r) { $("como-msg").textContent = "No pude enviarlo. Revisa tu conexión e intenta de nuevo."; return; }
+      sincronizar(clave); // trae el entreno completo con el feedback nuevo y recarga
+    };
+  }
+  // Anotar a mano: para cuando el atajo no corrió o no hay Apple Watch
+  const manual = $("a-mano-form");
+  $("a-mano").hidden = false;
+  manual.fecha.max = hoy;
+  if (!manual.fecha.value) manual.fecha.value = hoy;
+  manual.onsubmit = async (ev) => {
+    ev.preventDefault();
+    const datos = { fecha: manual.fecha.value, km: Number(manual.km.value), ...respuestasDe(manual) };
+    if (manual.minutos.value) datos.minutos = Number(manual.minutos.value);
+    const boton = manual.querySelector("button");
+    boton.disabled = true; boton.textContent = "Guardando…";
+    const r = await enviarAlBuzon(clave, "/entreno", datos);
+    boton.disabled = false; boton.textContent = "Guardar entreno";
+    const msg = $("a-mano-msg");
+    msg.hidden = false;
+    if (!r) { msg.textContent = "No pude guardarlo. Revisa tu conexión e intenta de nuevo."; return; }
+    if (r.ignorado) { msg.textContent = "Menos de 1 km: no se guardó."; return; }
+    sincronizar(clave);
   };
 }
 
