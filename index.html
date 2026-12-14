@@ -32,6 +32,8 @@
   --display: var(--f-marca);
   --texto: var(--f-marca);
   --borde: 1.5px;
+  --tarjeta: #ffffff;       /* fondo de las tarjetas */
+  --t-z2: #2a7347; --t-cal: var(--arcilla); --t-larga: var(--cerro); --t-desc: #6B5D4A; /* color por tipo de sesión */
   color-scheme: light;
 }
 @media (prefers-color-scheme: dark) {
@@ -40,6 +42,8 @@
     --cuadro: #1F3552; --cuadro-fuerte: var(--cerro);
     --plumon: var(--sol); --plumon-suave: #3B2A24;
     --bien: #6cc694; --ojo: #e3b04f; --mal: #f2837b;
+    --tarjeta: #172B47;
+    --t-z2: #6cc694; --t-cal: var(--sol); --t-larga: #8FB0D9; --t-desc: #C9B79E;
     color-scheme: dark;
   }
 }
@@ -134,14 +138,41 @@ h2 { font: 800 expanded 18px/1.15 var(--display); margin: 0; text-transform: upp
 .renglones li.hoy-fila .fecha, .renglones li.hoy-fila .que, .renglones li.hoy-fila .marca-estado { color: var(--plumon); font-weight: 600; }
 .e-hecha { color: var(--plumon); } .e-perdida { color: var(--tenue); text-decoration: line-through; } /* gris tachado, como su raya en la cadena */ .e-pendiente { color: var(--ojo); } .e-futura { color: var(--tenue); font-weight: 400 !important; }
 
+/* Tarjetas de sesión (semana, historial y equipo): ícono por tipo, el dato grande a la derecha */
+.tarjetas { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.tarjeta { background: var(--tarjeta); border-radius: 14px; padding: 12px; }
+.tarjeta.hoy-fila { box-shadow: inset 0 0 0 2px var(--plumon); }
+.t-fila { display: flex; gap: 12px; align-items: center; }
+.ico { width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; flex: none; color: var(--t-z2); background: color-mix(in srgb, currentColor 15%, transparent); }
+.ico svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.ico.cal { color: var(--t-cal); } .ico.larga { color: var(--t-larga); } .ico.desc { color: var(--t-desc); }
+.t-txt { flex: 1; min-width: 0; }
+.t-txt b { display: block; font-weight: 600; overflow-wrap: anywhere; line-height: 1.3; }
+.t-txt span { font-size: 13px; color: var(--tenue); }
+.t-dato { text-align: right; font: 900 expanded 18px/1.1 var(--display); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.t-dato small { display: flex; justify-content: flex-end; font: 600 12px/1.4 var(--texto); color: var(--tenue); }
+.t-dato small.semaforo { color: var(--tinta); }
+.tarjeta[class*="e-"] { color: var(--tinta); text-decoration: none; } /* los colores de estado de la lista antigua no aplican aquí */
+.tarjeta.e-perdida .t-txt b { text-decoration: line-through; color: var(--tenue); }
+.tarjeta .medidas { margin-top: 10px; font-size: 14px; }
+.tarjeta .cita { margin: 6px 0 0; color: var(--tenue); font-size: 14px; }
+/* Feedback: un mensaje de Bidii y los datos en cuadritos */
+.burbuja { background: var(--tarjeta); border-radius: 16px 16px 16px 4px; padding: 12px 14px; margin-top: 12px; }
+.quien { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; margin-bottom: 6px; }
+.quien img { width: 26px; height: 26px; border-radius: 50%; background: var(--noche); padding: 4px; }
+.burbuja .feedback { margin: 0; }
+.cuadros { list-style: none; margin: 10px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); gap: 6px; }
+.cuadros li { background: var(--tarjeta); border-radius: 12px; padding: 8px 6px; text-align: center; font-size: 12px; color: var(--tenue); }
+.cuadros b { display: flex; justify-content: center; align-items: center; gap: 5px; font: 900 expanded 17px/1.2 var(--display); color: var(--tinta); font-variant-numeric: tabular-nums; }
+
 /* Feedback y mediciones */
 .medidas { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 8px 0 0; padding: 0; list-style: none; font-weight: 600; }
 .medidas li { display: flex; align-items: center; gap: 6px; }
 /* Cada estado con su forma, no solo su color: círculo = bien, triángulo = ojo, raya = mal */
-.medidas li[class]::before { content: ""; width: 10px; height: 10px; flex: none; }
-.medidas .bien::before { background: var(--bien); border-radius: 50%; }
-.medidas .ojo::before { background: var(--ojo); clip-path: polygon(50% 0, 100% 100%, 0 100%); }
-.medidas li.mal::before { background: var(--mal); height: 3px; border-radius: 2px; } /* raya: la X queda reservada para "cumplida" */
+.medidas li[class]::before, .cuadros b[class]::before { content: ""; width: 10px; height: 10px; flex: none; }
+.medidas .bien::before, .cuadros .bien::before { background: var(--bien); border-radius: 50%; }
+.medidas .ojo::before, .cuadros .ojo::before { background: var(--ojo); clip-path: polygon(50% 0, 100% 100%, 0 100%); }
+.medidas li.mal::before, .cuadros b.mal::before { background: var(--mal); height: 3px; border-radius: 2px; } /* raya: la X queda reservada para "cumplida" */
 /* Semáforo de cumplimiento en "Esta semana": misma forma que las mediciones */
 .semaforo { display: inline-flex; align-items: center; gap: 5px; }
 .renglones .marca-estado.semaforo { color: var(--tinta); } /* el % en tinta: el color lo lleva la figura */
@@ -159,14 +190,6 @@ h2 { font: 800 expanded 18px/1.15 var(--display); margin: 0; text-transform: upp
 .forma b { font: 800 expanded 22px/1 var(--display); display: block; }
 .feedback { white-space: pre-wrap; overflow-wrap: anywhere; margin: 12px 0 0; max-width: 65ch; }
 .vacio { color: var(--tenue); margin: 0; }
-
-/* Historial */
-.historial { list-style: none; margin: 0; padding: 0; }
-.historial > li { padding: 12px 0; border-bottom: 1px solid var(--cuadro-fuerte); }
-.historial > li:first-child { border-top: var(--borde) solid var(--tinta); }
-.h-fila { display: flex; justify-content: space-between; gap: 10px; }
-.h-fila b { font: 700 expanded 15px/1.25 var(--display); }
-.historial .cita { margin: 6px 0 0; color: var(--tenue); font-size: 14px; }
 
 details { border-top: var(--borde) solid var(--tinta); padding-top: 12px; }
 summary { cursor: pointer; font: 800 expanded 16px/1.3 var(--display); }
@@ -204,7 +227,7 @@ summary::marker, summary::-webkit-details-marker { color: var(--plumon); }
 .atleta:first-of-type { border-top: var(--borde) solid var(--tinta); }
 .atleta h3 { font: 800 expanded 17px/1.25 var(--display); margin: 0; display: flex; justify-content: space-between; gap: 10px; }
 .atleta h3 small { font: 600 14px/1.2 var(--texto); color: var(--tenue); }
-.atleta .renglones { margin-top: 8px; border-top-width: 1px; }
+.atleta .tarjetas { margin-top: 8px; }
 .alerta { color: var(--mal); font-weight: 600; font-size: 14px; margin: 6px 0 0; }
 .comentar { margin-top: 8px; }
 /* Imprevistos: el corredor avisa, la IA propone y el coach responde */
@@ -229,6 +252,13 @@ summary::marker, summary::-webkit-details-marker { color: var(--plumon); }
 </style>
 </head>
 <body>
+<!-- Íconos por tipo de sesión -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <symbol id="i-z2" viewBox="0 0 24 24"><path d="M3 14c3-6 6 6 9 0s6 6 9 0"/></symbol>
+  <symbol id="i-cal" viewBox="0 0 24 24"><path d="M5 20V12M10 20V6M15 20v-9M20 20V4"/></symbol>
+  <symbol id="i-larga" viewBox="0 0 24 24"><path d="M7 21 10 3M17 21 14 3M12 7v2M12 13v2M12 19v1"/></symbol>
+  <symbol id="i-desc" viewBox="0 0 24 24"><path d="M20 14A8 8 0 1 1 10 4a6 6 0 0 0 10 10z"/></symbol>
+</defs></svg>
 <main>
   <header class="cabecera">
     <picture class="marca"><source srcset="marca/logo-oscuro.svg" media="(prefers-color-scheme: dark)"><img src="marca/logo-claro.svg" alt="Bidii"></picture>
@@ -284,7 +314,7 @@ summary::marker, summary::-webkit-details-marker { color: var(--plumon); }
 
   <section class="seccion" aria-labelledby="t-semana">
     <h2 id="t-semana">Esta semana</h2>
-    <ol class="renglones" id="semana"></ol>
+    <ol class="tarjetas" id="semana"></ol>
   </section>
 
   <section class="seccion" id="carga" aria-labelledby="t-carga" hidden>
@@ -302,7 +332,7 @@ summary::marker, summary::-webkit-details-marker { color: var(--plumon); }
 
   <section class="seccion" aria-labelledby="t-historial">
     <h2 id="t-historial">Historial</h2>
-    <ul class="historial" id="historial"></ul>
+    <ul class="tarjetas" id="historial"></ul>
   </section>
 
   <section class="seccion">
@@ -427,7 +457,11 @@ function diasEntre(desde, hasta) {
 // Saca "S6 · 🏃" y amarra el número a "km" para que no se corten en dos líneas
 function sinPrefijo(titulo) { return titulo.replace(/^S\d+ · /, "").replace(/^🏃\s*/, "").replace(/(\d) km/g, "$1 km"); }
 // Distancia o duración de la sesión ("5,5 km", "30'"), para alinearla a la derecha
-function datoDe(titulo) { return (sinPrefijo(titulo).match(/\d+(?:,\d+)? km|\d+'/) || [""])[0]; }
+// Lo que pide la sesión, para mostrar: "9 km", "4 km" (4x1 km) o "40'"
+function datoDe(titulo) {
+  const o = objetivoDe(titulo);
+  return !o ? "" : o.km != null ? `${String(o.km).replace(".", ",")} km` : `${o.minutos}'`;
+}
 const unDecimal = (n) => n.toLocaleString("es-CL", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 function semanaDe(titulo) { return (titulo.match(/^S(\d+)/) || [])[1]; }
 function el(etiqueta, clase, texto) {
@@ -594,26 +628,51 @@ function marcaDe(s) {
   if (c) { m.classList.add("semaforo", c.color); m.textContent = `${c.pct}%`; m.title = `cumplida · ${c.pct}% de lo planificado`; }
   return m;
 }
-// --- Semana (la semana del plan de hoy, o la próxima) ---
-for (const s of estados.filter((x) => semanaDe(x.titulo) === numSemana)) {
-  const li = el("li", s.fecha === hoy ? "hoy-fila" : "");
-  li.append(
-    el("span", "fecha num", bonita(s.fecha)),
-    el("span", "que", sinPrefijo(s.titulo)),
-    s.estado === "futura" && s.fecha !== hoy
-      ? el("span", "marca-estado dato", datoDe(s.titulo) || "—")
-      : marcaDe(s),
-  );
-  $("semana").append(li);
+// --- Tarjeta de una sesión: ícono por tipo, título, fecha y el dato grande a la derecha ---
+function tipoDe(titulo) {
+  const t = titulo || "";
+  if (/tirada|larga|fondo/i.test(t)) return "larga";
+  if (/calidad|serie|\d\s*[×x]\s*\d|\bRC\b|tempo|fartlek|cuesta|umbral|ritmo/i.test(t)) return "cal";
+  if (/descanso/i.test(t)) return "desc";
+  return "z2";
 }
+function icono(tipo) {
+  const i = el("span", "ico " + tipo);
+  i.innerHTML = `<svg aria-hidden="true"><use href="#i-${tipo}"/></svg>`;
+  return i;
+}
+// s: sesión con estado (de calcularRacha); e: su entreno, si se hizo
+function tarjetaSesion(s, e) {
+  const li = el("li", `tarjeta e-${s.estado}${s.fecha === hoy ? " hoy-fila" : ""}`);
+  const fila = el("div", "t-fila");
+  const txt = el("div", "t-txt");
+  txt.append(el("b", "", sinPrefijo(s.titulo)), el("span", "num", s.fecha === hoy ? "hoy" : bonita(s.fecha)));
+  const dato = el("div", "t-dato");
+  const c = s.estado === "hecha" && cumplimiento(s.titulo, e);
+  if (s.estado === "hecha") {
+    dato.append(e?.km != null ? unDecimal(e.km) : e?.minutos != null ? `${Math.round(e.minutos)}'` : "✓");
+    const nota = el("small", c ? `semaforo ${c.color}` : "", c ? `${c.pct}%` : e?.km != null ? "km" : "cumplida");
+    if (c) nota.title = `cumplida · ${c.pct}% de lo planificado`;
+    dato.append(nota);
+  } else {
+    dato.append(s.estado === "perdida" ? "—" : datoDe(s.titulo) || "");
+    if (s.estado !== "futura" || s.fecha === hoy) dato.append(el("small", "", s.fecha === hoy && s.estado !== "hecha" ? "hoy" : NOMBRE_ESTADO[s.estado]));
+  }
+  fila.append(icono(tipoDe(s.titulo)), txt, dato);
+  li.append(fila);
+  return li;
+}
+
+// --- Semana (la semana del plan de hoy, o la próxima) ---
+for (const s of estados.filter((x) => semanaDe(x.titulo) === numSemana)) $("semana").append(tarjetaSesion(s, porFecha[s.entreno]));
 $("t-semana").textContent = numSemana ? textoSemana[0].toUpperCase() + textoSemana.slice(1) : "Esta semana";
 
 // --- Mediciones de un entreno (color + valor escrito) ---
-function medidasDe(e, s = sesionDe[e.fecha]) {
+function medidasDe(e, s = sesionDe[e.fecha], sinKm = false) {
   const m = el("ul", "medidas num");
   const c = s && cumplimiento(s.titulo, e);
   if (c) m.append(el("li", { verde: "bien", amarillo: "ojo", rojo: "mal" }[c.color], `Plan ${c.pct}%`));
-  if (e.km != null) m.append(el("li", "", `${unDecimal(e.km)} km`));
+  if (e.km != null && !sinKm) m.append(el("li", "", `${unDecimal(e.km)} km`));
   if (e.minutos != null) m.append(el("li", "", `${Math.round(e.minutos)} min`));
   if (e.esfuerzo != null) m.append(el("li", "", `Esfuerzo ${e.esfuerzo}/10`));
   if (e.fcMedia != null) m.append(el("li", e.fcMedia <= Z2 ? "bien" : "ojo", `FC ${Math.round(e.fcMedia)}`));
@@ -621,10 +680,27 @@ function medidasDe(e, s = sesionDe[e.fecha]) {
   if (e.rodilla != null) m.append(el("li", e.rodilla > 3 ? "mal" : e.rodilla > 1 ? "ojo" : "bien", `Dolor ${e.rodilla}/10`));
   return m;
 }
+// Los datos del entreno en cuadritos: el número grande y, si aplica, su forma de estado (círculo, triángulo, raya)
+function cuadrosDe(e, s = sesionDe[e.fecha]) {
+  const ul = el("ul", "cuadros");
+  const poner = (valor, nombre, estado = "") => { const li = el("li"); li.append(el("b", estado, valor), nombre); ul.append(li); };
+  const c = s && cumplimiento(s.titulo, e);
+  if (c) poner(`${c.pct}%`, "del plan", { verde: "bien", amarillo: "ojo", rojo: "mal" }[c.color]);
+  if (e.km != null) poner(unDecimal(e.km), "km");
+  if (e.minutos != null) poner(Math.round(e.minutos), "min");
+  if (e.fcMedia != null) poner(Math.round(e.fcMedia), "FC media", e.fcMedia <= Z2 ? "bien" : "ojo");
+  if (e.pctSobreZ2 != null) poner(`${Math.round(e.pctSobreZ2)}%`, "sobre Z2", e.pctSobreZ2 <= 10 ? "bien" : e.pctSobreZ2 <= 30 ? "ojo" : "mal");
+  if (e.esfuerzo != null) poner(e.esfuerzo, "esfuerzo");
+  if (e.rodilla != null) poner(e.rodilla, "dolor", e.rodilla > 3 ? "mal" : e.rodilla > 1 ? "ojo" : "bien");
+  return ul;
+}
 function bloqueFeedback(destino, e, conFecha) {
-  if (conFecha) destino.append(el("p", "vacio", `${bonita(e.fecha)}${e.hora ? " · " + e.hora : ""}${e.sesion ? " · " + sinPrefijo(e.sesion) : ""}`));
-  destino.append(medidasDe(e));
-  destino.append(el("p", "feedback", e.feedback || "Sin texto de Claude en este entreno."));
+  const burbuja = el("div", "burbuja");
+  const quien = el("div", "quien");
+  const avatar = el("img"); avatar.src = "marca/simbolo-oscuro.svg"; avatar.alt = "";
+  quien.append(avatar, conFecha ? `Bidii · ${bonita(e.fecha)}${e.hora ? " " + e.hora : ""}` : "Bidii");
+  burbuja.append(quien, el("p", "feedback", e.feedback || "Este entreno llegó sin comentario."));
+  destino.append(burbuja, cuadrosDe(e));
   if (e.comentarioCoach) destino.append(el("p", "coach-dice", `Tu coach: ${e.comentarioCoach}`));
 }
 
@@ -662,10 +738,10 @@ if (forma && conCuenta) {
 // --- Historial ---
 if (entrenos.length) {
   for (const e of entrenos) {
-    const li = el("li");
-    const fila = el("div", "h-fila");
-    fila.append(el("b", "num", bonita(e.fecha)), el("span", "tenue", sesionDe[e.fecha] ? sinPrefijo(sesionDe[e.fecha].titulo) : e.sesion ? sinPrefijo(e.sesion) : "Salida extra"));
-    li.append(fila, medidasDe(e));
+    const titulo = sesionDe[e.fecha] ? sesionDe[e.fecha].titulo : e.sesion || "Salida extra";
+    const li = tarjetaSesion({ fecha: e.fecha, titulo, estado: "hecha" }, e);
+    li.classList.remove("hoy-fila");
+    li.append(medidasDe(e, null, e.km != null)); // el % del plan y los km ya van en la tarjeta
     if (e.sensacion) li.append(el("p", "cita", `“${e.sensacion}”`));
     if (e.comentarioCoach) li.append(el("p", "coach-dice", `Tu coach: ${e.comentarioCoach}`));
     $("historial").append(li);
@@ -903,15 +979,8 @@ async function cargarEquipo(clave) {
     h.append(el("small", "num", `racha ${r.racha}`));
     caja.append(h);
     const semana = r.estados.filter((s) => s.fecha >= lunes && s.fecha <= domingo);
-    const lista = el("ol", "renglones");
-    for (const s of semana) {
-      const c = s.estado === "hecha" && cumplimiento(s.titulo, fechaEntreno[s.entreno]);
-      const marca = el("span", "marca-estado e-" + s.estado, c ? `${c.pct}%` : s.estado === "futura" ? "" : NOMBRE_ESTADO[s.estado]);
-      if (c) marca.classList.add("semaforo", c.color);
-      const li = el("li");
-      li.append(el("span", "fecha num", bonita(s.fecha)), el("span", "que", sinPrefijo(s.titulo)), marca);
-      lista.append(li);
-    }
+    const lista = el("ol", "tarjetas");
+    for (const s of semana) lista.append(tarjetaSesion(s, fechaEntreno[s.entreno]));
     caja.append(semana.length ? lista : el("p", "vacio", "Sin sesiones cargadas esta semana."));
     // Imprevistos de las últimas 2 semanas: el coach ve la propuesta de Bidii y decide
     for (const i of (a.imprevistos || []).filter((x) => x.fecha >= sumarDias(hoy, -14)).slice(0, 2)) {
