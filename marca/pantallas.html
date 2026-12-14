@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bidii · tres maneras de mostrar la app</title>
+<link rel="stylesheet" href="marca.css">
+<style>
+  body { margin: 0; padding: 28px; background: #DCD6CC; font: 15px/1.45 var(--f-marca); color: var(--noche); }
+  h1 { font-size: 22px; margin: 0 0 4px; }
+  .sub { margin: 0 0 22px; max-width: 75ch; }
+  .grilla { display: grid; grid-template-columns: repeat(3, 360px); gap: 26px; align-items: start; }
+  .op h2 { margin: 0 0 4px; font-size: 18px; }
+  .op > p { margin: 0 0 12px; font-size: 14px; min-height: 84px; }
+  .tel { min-width: 0; overflow: hidden; grid-template-columns: minmax(0, 1fr); background: var(--crema); border-radius: 30px; padding: 22px 16px; box-shadow: 0 0 0 8px var(--noche); display: grid; gap: 18px; }
+  .tit { font-weight: 800; font-stretch: 125%; text-transform: uppercase; font-size: 14px; margin: 0 0 8px; display: flex; justify-content: space-between; }
+  .tit small { font-weight: 600; font-stretch: 100%; text-transform: none; color: #4B5B72; font-size: 13px; }
+  .tenue { color: #4B5B72; }
+  .num { font-variant-numeric: tabular-nums; }
+  .ico { width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; flex-shrink: 0; }
+  .ico svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+  .z2 { background: #DDEBE3; color: #1F5A3D; } .cal { background: #FBE0D2; color: var(--arcilla); } .larga { background: #DCE4EF; color: var(--cerro); } .desc { background: #ECE5DA; color: #6B5D4A; }
+  .verde { color: #2a7347; } .ambar { color: #8f6205; }
+  .burbuja { background: #fff; border-radius: 16px 16px 16px 4px; padding: 12px 14px; font-size: 14px; box-shadow: 0 1px 0 rgba(15,32,56,.08); }
+  .quien { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; margin-bottom: 6px; }
+  .quien img { width: 26px; height: 26px; border-radius: 50%; background: var(--noche); padding: 4px; box-sizing: border-box; }
+
+  /* A · Tarjetas */
+  .a .ses { display: flex; gap: 12px; align-items: center; background: #fff; border-radius: 14px; padding: 10px 12px; margin-bottom: 8px; }
+  .a .ses .txt { flex: 1; min-width: 0; font-size: 14px; } .a .ses .txt b { display: block; font-size: 15px; }
+  .a .ses .km { font-weight: 900; font-stretch: 125%; font-size: 18px; text-align: right; }
+  .a .ses .km small { display: block; font-weight: 600; font-stretch: 100%; font-size: 12px; }
+  .a .ses.hoy { box-shadow: inset 0 0 0 2px var(--arcilla); }
+  .a .datos { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 10px; }
+  .a .datos div { background: #fff; border-radius: 12px; padding: 8px 6px; text-align: center; font-size: 12px; }
+  .a .datos b { display: block; font-weight: 900; font-stretch: 125%; font-size: 17px; }
+
+  /* B · Semana como pista */
+  .b .dias { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; text-align: center; font-size: 12px; font-weight: 600; }
+  .b .dia span { display: grid; place-items: center; width: 38px; height: 38px; margin: 4px auto 0; border-radius: 50%; border: 2px solid #C9B79E; font-weight: 800; font-size: 13px; }
+  .b .dia.hecha span { background: var(--arcilla); border-color: var(--arcilla); color: var(--crema); }
+  .b .dia.hoy span { border-color: var(--noche); border-width: 3px; }
+  .b .dia.libre span { border-style: dashed; color: #8A7B66; }
+  .b .detalle { background: var(--noche); color: var(--crema); border-radius: 18px; padding: 16px; margin-top: 12px; }
+  .b .detalle b { font-weight: 900; font-stretch: 125%; text-transform: uppercase; font-size: 20px; display: block; margin: 2px 0 6px; }
+  .b .detalle .barra { height: 8px; border-radius: 99px; background: var(--cerro); margin-top: 10px; overflow: hidden; }
+  .b .detalle .barra i { display: block; height: 100%; width: 100%; background: var(--sol); border-radius: 99px; }
+  .b .linea { border-left: 3px solid #C9B79E; margin-left: 8px; padding-left: 16px; display: grid; gap: 14px; }
+  .b .linea div { position: relative; font-size: 14px; }
+  .b .linea div::before { content: ""; position: absolute; left: -24px; top: 3px; width: 13px; height: 13px; border-radius: 50%; background: var(--arcilla); box-shadow: 0 0 0 3px var(--crema); }
+  .b .linea b { display: block; }
+
+  /* C · Mosaicos */
+  .c .mosaico { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .c .t { background: #fff; border-radius: 16px; padding: 12px; font-size: 13px; }
+  .c .t.oscuro { background: var(--noche); color: var(--crema); }
+  .c .t.ancho { grid-column: span 2; }
+  .c .t b.grande { display: block; font-weight: 900; font-stretch: 125%; font-size: 30px; line-height: 1; margin: 4px 0; }
+  .c .anillo { display: flex; align-items: center; gap: 12px; }
+  .c .mini { display: flex; align-items: end; gap: 4px; height: 44px; margin-top: 6px; }
+  .c .mini i { flex: 1; background: #E3D7C4; border-radius: 4px; }
+  .c .mini i:last-child { background: var(--arcilla); }
+  .c .hist { display: flex; gap: 8px; overflow: hidden; }
+  .c .hist div { background: #fff; border-radius: 14px; padding: 10px; flex: 0 0 118px; font-size: 13px; }
+  .c .hist b { display: block; font-weight: 900; font-stretch: 125%; font-size: 18px; }
+</style>
+</head>
+<body>
+<h1>Bidii · tres maneras de mostrar la app</h1>
+<p class="sub">Los mismos datos de hoy (la semana, cómo te fue y el historial), contados de tres formas. Arriba (Hoy, racha y cadena) se queda como está. En las tres, el feedback pasa a ser un mensaje de Bidii, como un chat, y cada tipo de sesión tiene su ícono y su color.</p>
+
+<!-- Íconos por tipo de sesión -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <symbol id="i-z2" viewBox="0 0 24 24"><path d="M3 14c3-6 6 6 9 0s6 6 9 0"/></symbol>
+  <symbol id="i-cal" viewBox="0 0 24 24"><path d="M5 20V12M10 20V6M15 20v-9M20 20V4"/></symbol>
+  <symbol id="i-larga" viewBox="0 0 24 24"><path d="M7 21 10 3M17 21 14 3M12 7v2M12 13v2M12 19v1"/></symbol>
+  <symbol id="i-desc" viewBox="0 0 24 24"><path d="M20 14A8 8 0 1 1 10 4a6 6 0 0 0 10 10z"/></symbol>
+</defs></svg>
+
+<div class="grilla">
+
+  <!-- A -->
+  <section class="op a">
+    <h2>A · Tarjetas</h2>
+    <p>Cada sesión es una tarjeta con su ícono, los km grandes y el resultado al lado. El feedback trae los datos en cuadritos. Es la más ordenada y la más fácil de leer de un vistazo.</p>
+    <div class="tel">
+      <div>
+        <p class="tit">Esta semana <small>3 de 4</small></p>
+        <div class="ses"><div class="ico cal"><svg><use href="#i-cal"/></svg></div><div class="txt"><b>Calidad</b><span class="tenue">mar 15 · 4×1 km a 5:05</span></div><div class="km verde">5,2<small>104 % ●</small></div></div>
+        <div class="ses"><div class="ico z2"><svg><use href="#i-z2"/></svg></div><div class="txt"><b>Rodaje Z2</b><span class="tenue">mié 16 · 25 min</span></div><div class="km ambar">18'<small>72 % ▲</small></div></div>
+        <div class="ses hoy"><div class="ico larga"><svg><use href="#i-larga"/></svg></div><div class="txt"><b>Tirada larga</b><span class="tenue">hoy · 9 km</span></div><div class="km">9<small>km</small></div></div>
+      </div>
+      <div>
+        <p class="tit">Cómo te fue</p>
+        <div class="burbuja"><div class="quien"><img src="simbolo-oscuro.svg" alt="">Bidii</div>Cumpliste la calidad. Bien el ritmo de las series; la próxima, calienta 5 minutos más.</div>
+        <div class="datos"><div><b>5,2</b>km</div><div><b>148</b>FC</div><div><b>12%</b>sobre Z2</div><div><b>6</b>esfuerzo</div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- B -->
+  <section class="op b">
+    <h2>B · La semana como pista</h2>
+    <p>La semana es una fila de 7 días. Tocas un día y se abre su detalle, con una barra que muestra cuánto del plan hiciste. El historial es una línea de tiempo. Es la más visual y la que más se parece a una app de deporte.</p>
+    <div class="tel">
+      <div>
+        <p class="tit">Esta semana <small>3 de 4</small></p>
+        <div class="dias">
+          <div class="dia hecha">L<span>✓</span></div><div class="dia hecha">M<span>✓</span></div><div class="dia libre">M<span>–</span></div>
+          <div class="dia hecha">J<span>✓</span></div><div class="dia libre">V<span>–</span></div><div class="dia hoy">S<span>9</span></div><div class="dia">D<span>5</span></div>
+        </div>
+        <div class="detalle">
+          <span style="font-size:13px;opacity:.8">Jueves · cumplida</span>
+          <b>Calidad 4×1 km</b>
+          <span style="font-size:14px">5,2 km · FC 148 · esfuerzo 6</span>
+          <div class="barra"><i></i></div>
+          <span style="font-size:12px;opacity:.8">104 % del plan</span>
+        </div>
+      </div>
+      <div>
+        <p class="tit">Cómo te fue</p>
+        <div class="burbuja"><div class="quien"><img src="simbolo-oscuro.svg" alt="">Bidii</div>Cumpliste la calidad. Bien el ritmo de las series; la próxima, calienta 5 minutos más.</div>
+      </div>
+      <div>
+        <p class="tit">Historial</p>
+        <div class="linea">
+          <div><b>dom 13 · Tirada larga</b><span class="tenue">12 km · 1:14 h · 🟢 100 %</span></div>
+          <div><b>vie 11 · Rodaje Z2</b><span class="tenue">5 km · 40 min · 🟢 98 %</span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- C -->
+  <section class="op c">
+    <h2>C · Mosaicos</h2>
+    <p>Un tablero con cuadros de distintos tamaños: avance de la semana, km, tu forma y el último mensaje de Bidii. El historial se desliza de lado. Es la más "resumen": ves todo sin bajar mucho.</p>
+    <div class="tel">
+      <div class="mosaico">
+        <div class="t oscuro anillo">
+          <svg viewBox="0 0 44 44" width="54" height="54"><circle cx="22" cy="22" r="18" fill="none" stroke="#2B4A6F" stroke-width="6"/><circle cx="22" cy="22" r="18" fill="none" stroke="#FF8A3D" stroke-width="6" stroke-linecap="round" pathLength="100" stroke-dasharray="75 100" transform="rotate(-90 22 22)"/></svg>
+          <div><b class="grande" style="font-size:24px">3/4</b>sesiones</div>
+        </div>
+        <div class="t"><span class="tenue">Km semana</span><b class="grande">17,2</b>de 21</div>
+        <div class="t"><span class="tenue">Forma</span><b class="grande verde">+4</b>lista para la tirada</div>
+        <div class="t"><span class="tenue">Carga 8 semanas</span><div class="mini"><i style="height:30%"></i><i style="height:45%"></i><i style="height:40%"></i><i style="height:60%"></i><i style="height:55%"></i><i style="height:75%"></i><i style="height:70%"></i><i style="height:90%"></i></div></div>
+        <div class="t ancho"><div class="quien"><img src="simbolo-oscuro.svg" alt="">Bidii · ayer</div>Cumpliste la calidad. Bien el ritmo de las series; la próxima, calienta 5 minutos más.</div>
+      </div>
+      <div>
+        <p class="tit">Historial <small>desliza →</small></p>
+        <div class="hist">
+          <div><span class="tenue">dom 13</span><b>12 km</b>Tirada larga · 🟢</div>
+          <div><span class="tenue">vie 11</span><b>5 km</b>Rodaje Z2 · 🟢</div>
+          <div><span class="tenue">jue 10</span><b>5,2 km</b>Calidad · 🟢</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</div>
+</body>
+</html>
