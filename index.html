@@ -207,6 +207,25 @@ summary::marker, summary::-webkit-details-marker { color: var(--plumon); }
 .atleta .renglones { margin-top: 8px; border-top-width: 1px; }
 .alerta { color: var(--mal); font-weight: 600; font-size: 14px; margin: 6px 0 0; }
 .comentar { margin-top: 8px; }
+/* Imprevistos: el corredor avisa, la IA propone y el coach responde */
+.imprevisto { margin-top: 16px; }
+.imprevisto summary { display: inline-block; font-size: 14px; border: var(--borde) solid var(--tinta); border-radius: 99px; padding: 8px 14px; list-style: none; }
+.imprevisto summary::-webkit-details-marker { display: none; }
+.imprevisto[open] summary { background: var(--tinta); color: var(--papel); }
+.imprevisto-form { display: grid; gap: 12px; margin-top: 14px; }
+.motivos { border: 0; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.motivos legend { font-size: 14px; color: var(--tenue); margin-bottom: 8px; padding: 0; }
+.motivos label { position: relative; border: var(--borde) solid var(--cuadro-fuerte); border-radius: 99px; padding: 8px 14px; font-weight: 600; font-size: 15px; cursor: pointer; }
+.motivos input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+.motivos label:has(input:checked) { background: var(--plumon); border-color: var(--plumon); color: var(--papel); }
+.motivos label:has(input:focus-visible) { outline: 2px solid var(--plumon); outline-offset: 3px; }
+.imprevisto-texto { display: grid; gap: 4px; font-size: 14px; color: var(--tenue); }
+.imprevisto-texto input { font: inherit; font-size: 16px; color: var(--tinta); background: var(--papel); border: var(--borde) solid var(--tinta); border-radius: 6px; padding: 10px 12px; }
+.imprevisto-form button { justify-self: start; font: 800 expanded 14px/1 var(--display); text-transform: uppercase; letter-spacing: .02em; border-radius: 99px; cursor: pointer; background: var(--plumon); color: var(--papel); border: 0; padding: 12px 18px; }
+.imprevisto-nota { font-size: 13px; margin: 10px 0 0; }
+.imprevistos-lista { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 10px; }
+.imprevistos-lista li { border-left: 3px solid var(--plumon); padding: 4px 0 4px 12px; font-size: 15px; }
+.imprevistos-lista p { margin: 4px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 </style>
 </head>
 <body>
@@ -220,6 +239,23 @@ summary::marker, summary::-webkit-details-marker { color: var(--plumon); }
     <h1 id="hoy-titulo">…</h1>
     <p class="hoy-meta" id="hoy-meta"></p>
     <div id="aviso" class="aviso" hidden></div>
+    <details id="imprevisto" class="imprevisto" hidden>
+      <summary>Tengo un imprevisto</summary>
+      <form id="imprevisto-form" class="imprevisto-form">
+        <fieldset class="motivos">
+          <legend>¿Qué pasó?</legend>
+          <label><input type="radio" name="motivo" value="no-pude" required>No pude</label>
+          <label><input type="radio" name="motivo" value="enfermo">Enfermo</label>
+          <label><input type="radio" name="motivo" value="dolor">Dolor</label>
+          <label><input type="radio" name="motivo" value="viaje">Viaje</label>
+          <label><input type="radio" name="motivo" value="otro">Otro</label>
+        </fieldset>
+        <label class="imprevisto-texto">Cuéntame en una línea (opcional)<input id="imprevisto-texto" maxlength="300" autocomplete="off"></label>
+        <button type="submit">Pedir propuesta</button>
+      </form>
+      <p class="tenue imprevisto-nota">Bidii propone, pero no cambia tu plan. Si tienes coach, le avisa para que decida.</p>
+      <ul id="imprevistos-lista" class="imprevistos-lista"></ul>
+    </details>
   </section>
 
   <section id="feedback-hoy" class="seccion" aria-labelledby="t-feedback-hoy" hidden>
@@ -693,6 +729,7 @@ async function sincronizar(clave) {
   $("invitar").hidden = false;
   cargarEquipo(clave);
   cargarCoach(clave);
+  cargarImprevistos(clave);
   const planCambio = await traerDelBuzon(clave, "/plan", CLAVE_PLAN, planPropio);
   const perfilCambio = await traerDelBuzon(clave, "/perfil", CLAVE_PERFIL, perfil);
   if (!cambiados.length && !planCambio && !perfilCambio) return;
@@ -791,6 +828,42 @@ if (planPropio) {
     guardarPlan([...planPropio, { fecha, titulo: texto, hora: null }]);
   });
 }
+// --- Imprevistos: el corredor cuenta qué pasó, la IA propone (sin tocar el plan) y su coach responde ---
+const MOTIVO_TXT = { "no-pude": "No pude", enfermo: "Enfermo", dolor: "Dolor", viaje: "Viaje", otro: "Otro" };
+function imprevistoEnLista(i, conCoach) {
+  const li = el("li");
+  li.append(el("b", "", `${MOTIVO_TXT[i.motivo] || "Imprevisto"} · ${bonita(i.fecha)}`));
+  if (i.texto) li.append(el("p", "tenue", `“${i.texto}”`));
+  if (i.propuesta) li.append(el("p", "", i.propuesta));
+  if (i.respuesta_coach) li.append(el("p", "coach-dice", `Tu coach: ${i.respuesta_coach}`));
+  else if (conCoach) li.append(el("p", "tenue", "Tu coach aún no responde."));
+  return li;
+}
+async function cargarImprevistos(clave) {
+  $("imprevisto").hidden = false;
+  const lista = await fetch(`${BUZON}/imprevistos`, { headers: { Authorization: `Bearer ${clave}` }, cache: "no-store" })
+    .then((r) => (r.ok ? r.json() : [])).catch(() => []);
+  const recientes = lista.filter((i) => i.fecha >= sumarDias(hoy, -14)).slice(0, 3);
+  $("imprevistos-lista").replaceChildren(...recientes.map((i) => imprevistoEnLista(i, false)));
+  if (recientes.some((i) => i.respuesta_coach)) $("imprevisto").open = true; // que vea la respuesta de su coach
+  $("imprevisto-form").onsubmit = async (ev) => {
+    ev.preventDefault();
+    const boton = ev.target.querySelector("button");
+    boton.disabled = true; boton.textContent = "Pensando…";
+    const r = await fetch(`${BUZON}/imprevisto`, {
+      method: "POST", headers: { Authorization: `Bearer ${clave}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ fecha: hoy, motivo: ev.target.motivo.value, texto: $("imprevisto-texto").value }),
+    }).then((x) => (x.ok ? x.json() : null)).catch(() => null);
+    boton.disabled = false; boton.textContent = "Pedir propuesta";
+    if (!r) { $("imprevistos-lista").prepend(el("li", "", "No pude enviarlo. Revisa tu conexión e intenta de nuevo.")); return; }
+    if (!r.imprevisto.propuesta) r.imprevisto.propuesta = r.coach ? "" : "No alcancé a pensar una propuesta. Ajusta tu semana en Mi semana o intenta más tarde.";
+    const li = imprevistoEnLista(r.imprevisto, false);
+    if (r.coach) li.append(el("p", "tenue", `Le avisé a ${r.coach}: lo verá en su panel.`));
+    $("imprevistos-lista").prepend(li);
+    ev.target.reset();
+  };
+}
+
 // --- Mi coach: el atleta ve quién es y puede dejar de compartir ---
 async function cargarCoach(clave) {
   const coach = await fetch(`${BUZON}/coach`, { headers: { Authorization: `Bearer ${clave}` }, cache: "no-store" })
@@ -840,6 +913,27 @@ async function cargarEquipo(clave) {
       lista.append(li);
     }
     caja.append(semana.length ? lista : el("p", "vacio", "Sin sesiones cargadas esta semana."));
+    // Imprevistos de las últimas 2 semanas: el coach ve la propuesta de Bidii y decide
+    for (const i of (a.imprevistos || []).filter((x) => x.fecha >= sumarDias(hoy, -14)).slice(0, 2)) {
+      if (!i.respuesta_coach) alertas++;
+      caja.append(el("p", "alerta", `Imprevisto ${bonita(i.fecha)}: ${MOTIVO_TXT[i.motivo] || ""}${i.texto ? ` · “${i.texto}”` : ""}`));
+      if (i.propuesta) caja.append(el("p", "coach-dice", `Bidii le propuso: ${i.propuesta}`));
+      const form = el("form", "buzon-form comentar");
+      const campo = el("input"); campo.maxLength = 500; campo.placeholder = "Tu respuesta"; campo.value = i.respuesta_coach || "";
+      campo.setAttribute("aria-label", `Respuesta al imprevisto de ${a.perfil?.nombre || "tu atleta"}`);
+      const boton = el("button", "", i.respuesta_coach ? "Cambiar" : "Responder"); boton.type = "submit";
+      form.append(campo, boton);
+      form.addEventListener("submit", async (ev) => {
+        ev.preventDefault();
+        boton.textContent = "…";
+        const ok = await fetch(`${BUZON}/equipo/respuesta`, {
+          method: "POST", headers: { Authorization: `Bearer ${clave}`, "Content-Type": "application/json" },
+          body: JSON.stringify({ atleta: a.id, id: i.id, texto: campo.value }),
+        }).then((x) => x.ok).catch(() => false);
+        boton.textContent = ok ? "Enviado ✓" : "Reintentar";
+      });
+      caja.append(form);
+    }
     const u = susEntrenos[0];
     if (u) {
       caja.append(el("p", "vacio", `Último: ${bonita(u.fecha)}${u.sensacion ? ` · “${u.sensacion}”` : ""}`), medidasDe(u, r.estados.find((s) => s.entreno === u.fecha)));
