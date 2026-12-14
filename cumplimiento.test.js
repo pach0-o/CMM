@@ -8,6 +8,9 @@ assert.deepStrictEqual(objetivoDe("25' Z2 + 4 strides"), { minutos: 25 });
 assert.deepStrictEqual(objetivoDe("10' + 4×3' RC + 5'"), { minutos: 27 });
 assert.deepStrictEqual(objetivoDe("15' + 3x8' + 10'"), { minutos: 49 });
 assert.strictEqual(objetivoDe("Descanso activo"), null);
+assert.deepStrictEqual(objetivoDe("Calidad: 4x1 km a 5:05"), { km: 4 }); // series en km: el total
+assert.deepStrictEqual(objetivoDe("Recuperacion 25 min"), { minutos: 25 });
+assert.deepStrictEqual(objetivoDe("Rodaje Z2 40 min + 4 strides"), { minutos: 40 });
 
 // Semáforo
 assert.deepStrictEqual(cumplimiento("5 km Z2", { km: 5.2 }), { color: "verde", pct: 104 });

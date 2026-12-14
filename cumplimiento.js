@@ -5,12 +5,17 @@
 // Lo que pide una sesión: { km } si el título trae distancia ("5,5 km"), si no { minutos } ("40' Z2", "10' + 4×3' + 5'")
 function objetivoDe(titulo) {
   const t = String(titulo || "");
+  const num = (x) => Number(x.replace(",", "."));
+  // Series en km ("4x1 km"): cuenta el total, no el largo de una serie
+  const serieKm = t.match(/(\d+)\s*[×x]\s*(\d+(?:[.,]\d+)?)\s*km/i);
+  if (serieKm) return { km: Number(serieKm[1]) * num(serieKm[2]) };
   const km = t.match(/(\d+(?:[.,]\d+)?)\s*km/i);
-  if (km) return { km: Number(km[1].replace(",", ".")) };
+  if (km) return { km: num(km[1]) };
   let minutos = 0;
-  // Series "4×3'" o "4x3'": se multiplican; lo que queda suelto ("10'") se suma
-  const resto = t.replace(/(\d+)\s*[×x]\s*(\d+(?:[.,]\d+)?)\s*'/gi, (_, n, m) => { minutos += Number(n) * Number(m.replace(",", ".")); return ""; });
-  for (const m of resto.matchAll(/(\d+(?:[.,]\d+)?)\s*'/g)) minutos += Number(m[1].replace(",", "."));
+  // Minutos con ' o "min". Series "4×3'" o "4x3 min": se multiplican; lo que queda suelto ("10'") se suma
+  const MIN = "\\s*(?:'|min\\b)";
+  const resto = t.replace(new RegExp(`(\\d+)\\s*[×x]\\s*(\\d+(?:[.,]\\d+)?)${MIN}`, "gi"), (_, n, m) => { minutos += Number(n) * num(m); return ""; });
+  for (const m of resto.matchAll(new RegExp(`(\\d+(?:[.,]\\d+)?)${MIN}`, "gi"))) minutos += num(m[1]);
   return minutos > 0 ? { minutos } : null;
 }
 
