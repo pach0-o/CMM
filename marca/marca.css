@@ -1,0 +1,16 @@
+/* Marca Bidii: colores y letra. La usan la app (cmm/index.html) y la página del kit (marca/index.html). */
+@font-face {
+  font-family: "Archivo";
+  src: url(../fuentes/archivo.woff2) format("woff2");
+  font-weight: 100 900;
+  font-stretch: 62% 125%;
+  font-display: swap;
+}
+:root {
+  --noche: #0F2038;   /* fondo oscuro y texto sobre claro */
+  --sol: #FF8A3D;     /* acento sobre noche; sobre crema no se lee (2,2:1), ahí va arcilla */
+  --crema: #FFF5E8;   /* fondo claro y texto sobre noche */
+  --cerro: #2B4A6F;   /* superficies y líneas sobre noche */
+  --arcilla: #B4432A; /* rojo de pista: acento sobre crema (5,2:1) */
+  --f-marca: "Archivo", system-ui, sans-serif; /* títulos: 800, font-stretch 125 % (expanded), en mayúscula */
+}

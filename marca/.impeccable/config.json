@@ -1,0 +1,26 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "design-system-font",
+        "value": "*",
+        "files": [
+          "cmm/marca/opciones.html"
+        ],
+        "createdAt": "2026-12-14T17:11:13.953Z",
+        "reason": "Hoja de comparación de tres direcciones de marca: cada opción usa a propósito su propia fuente"
+      },
+      {
+        "rule": "cream-palette",
+        "value": "*",
+        "files": [
+          "cmm/marca/logos.html"
+        ],
+        "createdAt": "2026-12-14T17:14:54.544Z",
+        "reason": "La crema es de la dirección C, que el usuario aprobó ('la c está bien')"
+      }
+    ]
+  }
+}

@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bidii · kit de marca</title>
+<link rel="icon" href="favicon-32.png">
+<link rel="stylesheet" href="marca.css">
+<style>
+  body { margin: 0; background: var(--crema); color: var(--noche); font: 16px/1.5 var(--f-marca); }
+  main { max-width: 900px; margin: 0 auto; padding: 32px 20px 56px; }
+  h1, h2 { font-weight: 900; font-stretch: 125%; text-transform: uppercase; margin: 0; }
+  h1 { font-size: clamp(28px, 6vw, 44px); line-height: 1.05; }
+  h2 { font-size: 18px; margin: 44px 0 14px; padding-top: 14px; border-top: 1.5px solid var(--noche); }
+  p { margin: 0 0 10px; max-width: 64ch; }
+  .tenue { color: #4B5B72; }
+  .pares { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
+  .lamina { border-radius: 12px; padding: 28px 24px; display: grid; place-items: center; min-height: 140px; }
+  .lamina.noche { background: var(--noche); }
+  .lamina.blanco { background: #fff; box-shadow: inset 0 0 0 1px #E5D9C6; }
+  .lamina img { max-width: 100%; height: 44px; }
+  .pie { font-size: 14px; margin-top: 6px; }
+  .pie a { color: var(--arcilla); font-weight: 600; }
+  .iconos { display: flex; align-items: flex-end; gap: 20px; flex-wrap: wrap; }
+  .iconos img { border-radius: 22%; display: block; }
+  .colores { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; }
+  .color { border-radius: 10px; padding: 14px; min-height: 120px; display: flex; flex-direction: column; justify-content: flex-end; font-size: 14px; }
+  .color b { font-weight: 800; font-stretch: 125%; text-transform: uppercase; font-size: 15px; }
+  .muestra-titulo { font-weight: 900; font-stretch: 125%; text-transform: uppercase; font-size: 40px; line-height: 1; margin: 0 0 8px; }
+  .boton { display: inline-block; background: var(--arcilla); color: var(--crema); font-weight: 800; font-stretch: 125%; text-transform: uppercase; letter-spacing: .02em; font-size: 14px; border-radius: 99px; padding: 12px 20px; }
+  ul { padding-left: 20px; margin: 0; } li { margin-bottom: 6px; max-width: 64ch; }
+</style>
+</head>
+<body>
+<main>
+  <img src="logo-claro.svg" alt="Bidii" style="height:34px">
+  <h1 style="margin-top:28px">Kit de marca</h1>
+  <p class="tenue" style="margin-top:8px">La pista de atletismo al amanecer. Bidii significa "esfuerzo" en suajili: el de salir a correr temprano, día tras día, hasta la carrera.</p>
+
+  <h2>Logo</h2>
+  <p>La pista vista desde arriba. El sol es el corredor dando la vuelta: cada vuelta es un día más de constancia. El nombre va siempre en mayúsculas.</p>
+  <div class="pares">
+    <div><div class="lamina noche"><img src="logo-oscuro.svg" alt="Logo de Bidii sobre fondo noche"></div><p class="pie">Sobre noche · <a href="logo-oscuro.svg" download>logo-oscuro.svg</a></p></div>
+    <div><div class="lamina blanco"><img src="logo-claro.svg" alt="Logo de Bidii sobre fondo claro"></div><p class="pie">Sobre crema o blanco · <a href="logo-claro.svg" download>logo-claro.svg</a></p></div>
+    <div><div class="lamina noche"><img src="simbolo-oscuro.svg" alt="Símbolo de Bidii sobre fondo noche" style="height:60px"></div><p class="pie">Solo el símbolo · <a href="simbolo-oscuro.svg" download>simbolo-oscuro.svg</a></p></div>
+    <div><div class="lamina blanco"><img src="simbolo-claro.svg" alt="Símbolo de Bidii sobre fondo claro" style="height:60px"></div><p class="pie">Solo el símbolo · <a href="simbolo-claro.svg" download>simbolo-claro.svg</a></p></div>
+  </div>
+  <p class="tenue" style="margin-top:12px">No se estira, no se rota y no se le cambian los colores. El sol siempre va en naranjo, también sobre fondo claro.</p>
+
+  <h2>Ícono y foto de perfil</h2>
+  <div class="iconos">
+    <img src="perfil.png" alt="Foto de perfil de Bidii" width="160" height="160">
+    <img src="../icono.png" alt="Ícono de la app en el iPhone" width="90" height="90">
+    <img src="favicon-32.png" alt="Ícono de la pestaña del navegador" width="32" height="32">
+  </div>
+  <p class="pie"><a href="perfil.png" download>perfil.png</a> (1080 × 1080, Instagram y WhatsApp) · <a href="../icono-512.png" download>icono-512.png</a> · <a href="favicon-32.png" download>favicon-32.png</a></p>
+
+  <h2>Colores</h2>
+  <div class="colores">
+    <div class="color" style="background:var(--noche);color:var(--crema)"><b>Noche</b>#0F2038<br>Fondo oscuro y texto sobre claro</div>
+    <div class="color" style="background:var(--sol);color:var(--noche)"><b>Sol</b>#FF8A3D<br>Acento solo sobre noche</div>
+    <div class="color" style="background:var(--crema);color:var(--noche);box-shadow:inset 0 0 0 1px #E5D9C6"><b>Crema</b>#FFF5E8<br>Fondo claro y texto sobre noche</div>
+    <div class="color" style="background:var(--cerro);color:var(--crema)"><b>Cerro</b>#2B4A6F<br>Líneas y superficies sobre noche</div>
+    <div class="color" style="background:var(--arcilla);color:var(--crema)"><b>Arcilla</b>#B4432A<br>Acento sobre crema (botones, cumplidas)</div>
+  </div>
+  <p class="tenue" style="margin-top:12px">El sol sobre crema no se lee (2,2:1), por eso en fondo claro el acento es arcilla (5,2:1). Todo el texto pasa el 4,5:1.</p>
+
+  <h2>Letra</h2>
+  <p class="muestra-titulo">Hoy te toca 8 km en Z2</p>
+  <p><b>Archivo</b> (libre, licencia OFL), una sola familia para todo:</p>
+  <ul>
+    <li><b>Títulos:</b> negrita (800 a 900), ancha (125 %) y en mayúsculas, como un dorsal.</li>
+    <li><b>Texto:</b> normal (400) y seminegrita (600), de ancho normal.</li>
+  </ul>
+  <p style="margin-top:16px"><span class="boton">Ver mi semana</span></p>
+
+  <h2>Voz</h2>
+  <ul>
+    <li>Tuteo, español de Chile neutro. Habla como un compañero de entrenamiento, no como un robot ni como un médico.</li>
+    <li>Frases cortas y concretas: qué te toca, si cumpliste y qué hacer la próxima.</li>
+    <li>Honesta sin retar: "te apuraste y subió el pulso; la próxima, más lento al principio".</li>
+    <li>Bidii es la mano derecha del coach, no su reemplazo: el plan es del coach y Bidii ayuda a cumplirlo.</li>
+  </ul>
+
+  <h2>Archivos</h2>
+  <p class="tenue">Todo se genera con <code>.venv/Scripts/python.exe -X utf8 cmm/marca/generar_marca.py</code>. Los colores y la letra están en <code>cmm/marca/marca.css</code>, el mismo archivo que usa la app.</p>
+</main>
+</body>
+</html>

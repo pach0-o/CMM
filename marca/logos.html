@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bidii · logos: Amanecer + pista</title>
+<!-- Solo para comparar: el kit final guarda las fuentes en el repo -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..900&display=swap">
+<style>
+  :root { --noche:#0F2038; --sol:#FF8A3D; --crema:#FFF5E8; --cerro:#2B4A6F; --arcilla:#C2502F; }
+  body { margin: 0; padding: 28px; background: #e9e7e2; font: 15px/1.45 Archivo, system-ui, sans-serif; color: #1b1b1b; }
+  h1 { font-size: 22px; margin: 0 0 4px; }
+  .sub { margin: 0 0 22px; color: #444; max-width: 70ch; }
+  .grilla { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; max-width: 980px; }
+  .op { background: #fff; border-radius: 14px; padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+  .op h2 { margin: 0; font-size: 17px; }
+  .op p { margin: 0; font-size: 14px; color: #333; }
+  .oscuro { background: var(--noche); border-radius: 10px; height: 120px; display: flex; align-items: center; justify-content: center; gap: 10px; }
+  .claro { background: var(--crema); border-radius: 10px; height: 90px; display: flex; align-items: center; justify-content: center; gap: 8px; }
+  .nombre { font: 900 38px/1 Archivo, sans-serif; font-stretch: 125%; text-transform: uppercase; color: var(--crema); }
+  .claro .nombre { color: var(--noche); font-size: 28px; }
+  .tamanos { display: flex; align-items: flex-end; gap: 14px; padding: 4px 0; }
+  .icono { flex-shrink: 0; background: var(--noche); border-radius: 22%; display: grid; place-items: center; }
+  .tamanos small { font-size: 12px; color: #444; }
+  .paleta { display: flex; gap: 6px; margin-top: 18px; max-width: 640px; }
+  .paleta span { flex: 1; height: 48px; border-radius: 8px; font: 600 12px/1 Archivo; display: flex; align-items: flex-end; padding: 7px 9px; }
+</style>
+</head>
+<body>
+<h1>Bidii · logos nuevos: Amanecer + pista</h1>
+<p class="sub">La base son los colores de la C (azul de madrugada y sol naranjo), con las letras anchas de la B (Archivo) y la pista de atletismo en el símbolo. Cada logo se muestra sobre fondo oscuro, sobre fondo claro y en tamaño de ícono de iPhone y de pestaña del navegador, que es donde se nota si un logo funciona.</p>
+
+<!-- Símbolos, dibujados una vez y reusados -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <!-- 1 · Curva: la curva de la pista con el sol saliendo al centro -->
+    <symbol id="curva" viewBox="0 0 64 64">
+      <path d="M6 50 a26 26 0 0 1 52 0" fill="none" stroke="currentColor" stroke-width="4.5" stroke-linecap="round"/>
+      <path d="M15 50 a17 17 0 0 1 34 0" fill="none" stroke="currentColor" stroke-width="4.5" stroke-linecap="round" opacity=".55"/>
+      <circle cx="32" cy="50" r="8" fill="#FF8A3D"/>
+      <path d="M2 50 h60" stroke="currentColor" stroke-width="4.5" stroke-linecap="round"/>
+    </symbol>
+    <!-- 2 · Óvalo: la pista vista desde arriba; el sol es el corredor dando la vuelta -->
+    <symbol id="ovalo" viewBox="0 0 64 64">
+      <rect x="6" y="16" width="52" height="32" rx="16" fill="none" stroke="currentColor" stroke-width="4.5"/>
+      <rect x="15" y="24" width="34" height="16" rx="8" fill="none" stroke="currentColor" stroke-width="3" opacity=".45"/>
+      <circle cx="49" cy="18.5" r="6.5" fill="#FF8A3D"/>
+    </symbol>
+    <!-- 3 · La b: el palo es la recta de la pista y la panza es la curva -->
+    <symbol id="b" viewBox="0 0 64 64">
+      <path d="M18 6 v44" stroke="currentColor" stroke-width="7" stroke-linecap="round"/>
+      <path d="M18 30 h12 a13 13 0 0 1 0 26 h-12" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M18 38 h11 a5 5 0 0 1 0 10 h-11" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" opacity=".45"/>
+      <circle cx="49" cy="14" r="7" fill="#FF8A3D"/>
+    </symbol>
+    <!-- 4 · Meta: carriles que se van al horizonte, con el sol al fondo -->
+    <symbol id="meta" viewBox="0 0 64 64">
+      <circle cx="32" cy="24" r="10" fill="#FF8A3D"/>
+      <path d="M2 34 h60" stroke="currentColor" stroke-width="4" stroke-linecap="round"/>
+      <path d="M28 34 L12 60 M36 34 L52 60" stroke="currentColor" stroke-width="4.5" stroke-linecap="round"/>
+      <path d="M32 38 v4 M32 47 v5 M32 56 v4" stroke="currentColor" stroke-width="3" stroke-linecap="round" opacity=".55"/>
+    </symbol>
+  </defs>
+</svg>
+
+<div class="grilla">
+  <section class="op">
+    <h2>1 · Curva</h2>
+    <p>La curva de la pista vista de frente: los carriles forman un arco y el sol sale justo al centro. Pista y amanecer en un solo dibujo.</p>
+    <div class="oscuro" style="color:var(--crema)"><svg width="62" height="62"><use href="#curva"/></svg><span class="nombre">bidii</span></div>
+    <div class="claro" style="color:var(--noche)"><svg width="46" height="46"><use href="#curva"/></svg><span class="nombre">bidii</span></div>
+    <div class="tamanos" style="color:var(--crema)">
+      <div class="icono" style="width:90px;height:90px"><svg width="64" height="64"><use href="#curva"/></svg></div>
+      <div class="icono" style="width:32px;height:32px"><svg width="24" height="24"><use href="#curva"/></svg></div>
+      <small>ícono · pestaña</small>
+    </div>
+  </section>
+
+  <section class="op">
+    <h2>2 · Óvalo</h2>
+    <p>La pista desde arriba. El sol es el corredor dando la vuelta: cada vuelta es un día más de constancia. La forma más reconocible de todas.</p>
+    <div class="oscuro" style="color:var(--crema)"><svg width="62" height="62"><use href="#ovalo"/></svg><span class="nombre">bidii</span></div>
+    <div class="claro" style="color:var(--noche)"><svg width="46" height="46"><use href="#ovalo"/></svg><span class="nombre">bidii</span></div>
+    <div class="tamanos" style="color:var(--crema)">
+      <div class="icono" style="width:90px;height:90px"><svg width="64" height="64"><use href="#ovalo"/></svg></div>
+      <div class="icono" style="width:32px;height:32px"><svg width="24" height="24"><use href="#ovalo"/></svg></div>
+      <small>ícono · pestaña</small>
+    </div>
+  </section>
+
+  <section class="op">
+    <h2>3 · La b</h2>
+    <p>Una "b" hecha de pista: el palo es la recta y la panza es la curva, con el sol arriba. Es la más "marca": funciona sola, sin el nombre.</p>
+    <div class="oscuro" style="color:var(--crema)"><svg width="62" height="62"><use href="#b"/></svg><span class="nombre">bidii</span></div>
+    <div class="claro" style="color:var(--noche)"><svg width="46" height="46"><use href="#b"/></svg><span class="nombre">bidii</span></div>
+    <div class="tamanos" style="color:var(--crema)">
+      <div class="icono" style="width:90px;height:90px"><svg width="64" height="64"><use href="#b"/></svg></div>
+      <div class="icono" style="width:32px;height:32px"><svg width="24" height="24"><use href="#b"/></svg></div>
+      <small>ícono · pestaña</small>
+    </div>
+  </section>
+
+  <section class="op">
+    <h2>4 · Meta</h2>
+    <p>Un carril que se pierde en el horizonte con el sol al fondo: el camino hacia tu carrera. La más narrativa, aunque es la que menos se lee en chico.</p>
+    <div class="oscuro" style="color:var(--crema)"><svg width="62" height="62"><use href="#meta"/></svg><span class="nombre">bidii</span></div>
+    <div class="claro" style="color:var(--noche)"><svg width="46" height="46"><use href="#meta"/></svg><span class="nombre">bidii</span></div>
+    <div class="tamanos" style="color:var(--crema)">
+      <div class="icono" style="width:90px;height:90px"><svg width="64" height="64"><use href="#meta"/></svg></div>
+      <div class="icono" style="width:32px;height:32px"><svg width="24" height="24"><use href="#meta"/></svg></div>
+      <small>ícono · pestaña</small>
+    </div>
+  </section>
+</div>
+
+<p class="sub" style="margin-top:22px"><b>Colores propuestos:</b> los de la C, más arcilla de pista para el semáforo y los detalles.</p>
+<div class="paleta">
+  <span style="background:#0F2038;color:#FFF5E8">noche</span>
+  <span style="background:#FF8A3D;color:#0F2038">sol</span>
+  <span style="background:#FFF5E8;color:#0F2038;box-shadow:inset 0 0 0 1px #ddd">crema</span>
+  <span style="background:#2B4A6F;color:#FFF5E8">cerro</span>
+  <span style="background:#C2502F;color:#FFF5E8">arcilla</span>
+</div>
+</body>
+</html>

@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bidii · tres direcciones de marca</title>
+<!-- Solo para comparar: el kit final guarda las fuentes en el repo -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800&family=Barlow:wght@400;600&family=Archivo:wdth,wght@125,800;125,900&family=Archivo:wght@400;600&family=Fraunces:ital,opsz,wght@1,9..144,700&family=Onest:wght@400;600&display=swap">
+<style>
+  body { margin: 0; padding: 28px; background: #e9e7e2; font: 15px/1.4 system-ui, sans-serif; color: #1b1b1b; }
+  h1 { font-size: 22px; margin: 0 0 4px; }
+  .sub { margin: 0 0 22px; color: #555; }
+  .grilla { display: grid; grid-template-columns: repeat(3, 1fr); gap: 22px; }
+  .op { background: #fff; border-radius: 14px; padding: 18px; display: flex; flex-direction: column; gap: 14px; }
+  .op h2 { margin: 0; font-size: 18px; }
+  .op .idea { margin: 0; color: #444; font-size: 14px; }
+  .logo { border-radius: 10px; height: 120px; display: grid; place-items: center; }
+  .colores { display: flex; gap: 6px; }
+  .colores span { flex: 1; height: 44px; border-radius: 6px; font: 600 11px/1 system-ui; display: flex; align-items: flex-end; padding: 6px 8px; box-sizing: border-box; }
+  .tel { border-radius: 22px; padding: 18px 16px; min-height: 330px; display: flex; flex-direction: column; gap: 12px; box-shadow: inset 0 0 0 1px rgba(0,0,0,.08); }
+  .fila { display: flex; justify-content: space-between; align-items: center; }
+  .chip { font-size: 12px; padding: 3px 8px; border-radius: 99px; }
+  .letras { font-size: 13px; color: #444; margin: 0; }
+
+  /* A · Cuaderno */
+  .a { --papel:#F7F4EC; --tinta:#1D2126; --plumon:#C8442B; --cuadro:#D9E2EA; }
+  .a .logo { background: var(--papel) ; background-image: linear-gradient(var(--cuadro) 1px, transparent 1px), linear-gradient(90deg, var(--cuadro) 1px, transparent 1px); background-size: 14px 14px; }
+  .marca-a { font: 800 84px/1 "Barlow Condensed", sans-serif; color: var(--tinta); }
+  .marca-a i { font-style: normal; position: relative; }
+  .marca-a i::after { content: ""; position: absolute; left: 50%; top: .02em; transform: translateX(-50%); width: .17em; height: .17em; border-radius: 50%; background: var(--plumon); }
+  .a .tel { background: var(--papel); color: var(--tinta); font-family: Barlow, sans-serif; background-image: linear-gradient(var(--cuadro) 1px, transparent 1px), linear-gradient(90deg, var(--cuadro) 1px, transparent 1px); background-size: 16px 16px; }
+  .a .titulo { font: 800 40px/.92 "Barlow Condensed", sans-serif; }
+  .a .titulo b { color: var(--plumon); display: block; }
+  .a .xs { display: flex; gap: 5px; }
+  .a .xs i { width: 22px; height: 22px; border: 1.5px solid var(--tinta); border-radius: 3px; display: grid; place-items: center; font-style: normal; font-weight: 800; }
+  .a .xs i.h { background: var(--plumon); border-color: var(--plumon); color: #fff; transform: rotate(-3deg); }
+  .a .boton { background: var(--plumon); color: #fff; font: 700 17px "Barlow Condensed"; border-radius: 6px; padding: 9px; text-align: center; }
+
+  /* B · Pista */
+  .b { --arcilla:#B8432A; --blanco:#FFFFFF; --carbon:#15171A; --cesped:#2E6A4C; }
+  .b .logo { background: var(--arcilla); }
+  .b .tel { background: var(--carbon); color: #fff; font-family: Archivo, sans-serif; }
+  .b .titulo { font: 900 30px/.95 Archivo, sans-serif; font-stretch: 125%; text-transform: uppercase; }
+  .b .titulo b { color: #FF8F73; display: block; }
+  .b .carriles { height: 46px; border-radius: 99px; background: var(--arcilla); position: relative; overflow: hidden; }
+  .b .carriles::before { content: ""; position: absolute; inset: 8px 14px; border: 2px solid #fff; border-radius: 99px; opacity: .9; }
+  .b .carriles::after { content: ""; position: absolute; inset: 17px 30px; border: 2px solid #fff; border-radius: 99px; opacity: .55; }
+  .b .boton { background: #fff; color: var(--carbon); font: 800 15px Archivo; font-stretch: 125%; text-transform: uppercase; border-radius: 99px; padding: 10px; text-align: center; }
+
+  /* C · Amanecer */
+  .c { --noche:#0F2038; --sol:#FF8A3D; --crema:#FFF5E8; --cerro:#2B4A6F; }
+  .c .logo { background: var(--noche); }
+  .c .tel { background: linear-gradient(180deg, var(--noche) 0 58%, #1C3556 100%); color: var(--crema); font-family: Onest, sans-serif; }
+  .c .titulo { font: italic 700 36px/1 Fraunces, serif; }
+  .c .titulo b { color: var(--sol); display: block; }
+  .c .arco { height: 70px; display: grid; place-items: center; }
+  .c .boton { background: var(--sol); color: var(--noche); font: 600 15px Onest; border-radius: 12px; padding: 10px; text-align: center; }
+</style>
+</head>
+<body>
+<h1>Bidii · tres direcciones de marca</h1>
+<p class="sub">Elige una, o mezcla (como con nodoflow: el símbolo de una y los colores de otra). Las tres mantienen lo que ya hace la app; cambia cómo se ve y se siente.</p>
+
+<div class="grilla">
+
+  <!-- A -->
+  <section class="op a">
+    <h2>A · Cuaderno</h2>
+    <p class="idea">Lo que ya tiene Bidii, pulido: la libreta del corredor con cuadrícula y plumón rojo de pista. Cada entreno cumplido es una X a mano. Transmite <b>cercanía y autenticidad</b>: "esto lo anoté yo".</p>
+    <div class="logo">
+      <div class="marca-a" role="img" aria-label="bidii"><span aria-hidden="true">b<i>ı</i>d<i>ı</i><i>ı</i></span></div>
+    </div>
+    <div class="colores">
+      <span style="background:#F7F4EC;box-shadow:inset 0 0 0 1px #ddd">papel</span>
+      <span style="background:#1D2126;color:#fff">tinta</span>
+      <span style="background:#C8442B;color:#fff">plumón</span>
+      <span style="background:#D9E2EA">cuadro</span>
+    </div>
+    <p class="letras"><b>Letras:</b> Barlow Condensed (títulos) + Barlow (texto). Ya están en la app.</p>
+    <div class="tel">
+      <div class="fila"><span class="marca-a" style="font-size:22px" role="img" aria-label="bidii"><span aria-hidden="true">b<i>ı</i>d<i>ı</i><i>ı</i></span></span><span class="chip" style="border:1.5px solid #1D2126">21K · 34 días</span></div>
+      <div class="titulo">Hoy te toca<b>8 km en Z2</b></div>
+      <div class="xs"><i class="h">✕</i><i class="h">✕</i><i class="h">✕</i><i>&nbsp;</i><i class="h">✕</i><i>&nbsp;</i></div>
+      <div style="font-size:14px">🟢 Ayer: 5,2 de 5 km · 104%</div>
+      <div class="boton">Ver mi semana</div>
+    </div>
+  </section>
+
+  <!-- B -->
+  <section class="op b">
+    <h2>B · Pista</h2>
+    <p class="idea">La pista de atletismo: arcilla roja, carriles blancos, letras anchas y en mayúscula como un dorsal. Transmite <b>deporte y energía</b>: más "club" que "libreta".</p>
+    <div class="logo">
+      <svg viewBox="0 0 230 80" width="230" role="img" aria-label="bidii">
+        <g fill="none" stroke="#fff" stroke-width="5"><rect x="6" y="14" width="60" height="52" rx="26"/><rect x="18" y="26" width="36" height="28" rx="14" opacity=".6"/></g>
+        <text x="78" y="60" font-family="Archivo" font-weight="900" font-size="44" font-stretch="125%" fill="#fff">BIDII</text>
+      </svg>
+    </div>
+    <div class="colores">
+      <span style="background:#B8432A;color:#fff">arcilla</span>
+      <span style="background:#15171A;color:#fff">carbón</span>
+      <span style="background:#FFFFFF;box-shadow:inset 0 0 0 1px #ddd">blanco</span>
+      <span style="background:#2E6A4C;color:#fff">césped</span>
+    </div>
+    <p class="letras"><b>Letras:</b> Archivo ancho (títulos) + Archivo (texto). Libre y gratis (OFL).</p>
+    <div class="tel">
+      <div class="fila"><b style="font:900 17px Archivo;font-stretch:125%">BIDII</b><span class="chip" style="background:#B8432A">21K · 34 DÍAS</span></div>
+      <div class="titulo">Hoy te toca<b>8 km en Z2</b></div>
+      <div class="carriles"></div>
+      <div style="font-size:14px">🟢 Ayer: 5,2 de 5 km · 104%</div>
+      <div class="boton">Ver mi semana</div>
+    </div>
+  </section>
+
+  <!-- C -->
+  <section class="op c">
+    <h2>C · Amanecer</h2>
+    <p class="idea">Salir a correr temprano: azul de madrugada y un sol naranjo que asoma sobre la cordillera. El arco del sol sirve también como barra de avance hacia la carrera. Transmite <b>calma y constancia</b>.</p>
+    <div class="logo">
+      <svg viewBox="0 0 230 80" width="230" role="img" aria-label="bidii">
+        <path d="M14 58 a26 26 0 0 1 52 0" fill="#FF8A3D"/>
+        <path d="M4 60 l18 -14 l12 8 l14 -16 l14 12 l14 -6 l10 16" fill="none" stroke="#FFF5E8" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+        <text x="90" y="58" font-family="Fraunces" font-style="italic" font-weight="700" font-size="46" fill="#FFF5E8">bidii</text>
+      </svg>
+    </div>
+    <div class="colores">
+      <span style="background:#0F2038;color:#fff">noche</span>
+      <span style="background:#FF8A3D">sol</span>
+      <span style="background:#FFF5E8;box-shadow:inset 0 0 0 1px #ddd">crema</span>
+      <span style="background:#2B4A6F;color:#fff">cerro</span>
+    </div>
+    <p class="letras"><b>Letras:</b> Fraunces cursiva (nombre y títulos) + Onest (texto). Las dos libres; Onest ya está en el repo.</p>
+    <div class="tel">
+      <div class="fila"><b style="font:italic 700 20px Fraunces">bidii</b><span class="chip" style="border:1px solid #FFF5E8">21K · 34 días</span></div>
+      <div class="titulo">Hoy te toca<b>8 km en Z2</b></div>
+      <div class="arco"><svg viewBox="0 -40 200 100" width="200"><path d="M10 56 a90 90 0 0 1 180 0" fill="none" stroke="#2B4A6F" stroke-width="7" stroke-linecap="round"/><path d="M10 56 a90 90 0 0 1 180 0" fill="none" stroke="#FF8A3D" stroke-width="7" stroke-linecap="round" pathLength="100" stroke-dasharray="62 100"/></svg></div>
+      <div style="font-size:14px">🟢 Ayer: 5,2 de 5 km · 104%</div>
+      <div class="boton">Ver mi semana</div>
+    </div>
+  </section>
+
+</div>
+</body>
+</html>
