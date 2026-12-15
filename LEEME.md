@@ -20,4 +20,4 @@ GitHub Pages tarda ~1 minuto en mostrar la versión nueva.
 
 - **Cambió el plan** (se edita en el calendario de iCloud "21k sub 2hrs!"): corre `jarvis-voz/.venv/Scripts/python.exe -X utf8 cmm/generar_plan.py` para regenerar `plan.js`. Usa la conexión a iCloud de Jarvis, así que solo funciona en el PC, no en el repo CMM.
 - **Cambió la racha o la lectura de datos:** corre `node cmm/racha.test.js` y revisa que todo diga OK.
-- **Cambió `coach.txt`:** no hay que tocar nada en el iPhone; el atajo lo descarga cada vez.
+- **Cambiaron las instrucciones del coach de Pacho:** se editan en `buzon/coach.txt` (privado) y se suben desde `buzon/` con `npx wrangler kv key put instrucciones --path coach.txt --binding BUZON --remote`.
