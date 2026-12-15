@@ -545,7 +545,7 @@ function cargarPerfil() {
 }
 const perfil = cargarPerfil();
 const carrera = perfil ? perfil.carrera : planPropio || !conCuenta ? null : { nombre: "Media de Concepción", fecha: "2027-03-07" };
-const Z2 = perfil?.z2 ?? 155;
+const Z2 = perfil?.z2 ?? (planPropio ? null : 155); // sin Z2 propia no se colorea el pulso
 function lunesDe(fechaIso) { return sumarDias(fechaIso, -((new Date(fechaIso + "T12:00:00Z").getUTCDay() + 6) % 7)); }
 // El plan propio no trae "S1 · ": la semana se cuenta desde el lunes de la primera sesión
 function numerarSemanas(sesiones) {
@@ -697,14 +697,14 @@ for (const s of estados.filter((x) => semanaDe(x.titulo) === numSemana)) $("sema
 $("t-semana").textContent = numSemana ? textoSemana[0].toUpperCase() + textoSemana.slice(1) : "Esta semana";
 
 // --- Mediciones de un entreno (color + valor escrito) ---
-function medidasDe(e, s = sesionDe[e.fecha], sinKm = false) {
+function medidasDe(e, s = sesionDe[e.fecha], sinKm = false, z2 = Z2) {
   const m = el("ul", "medidas num");
   const c = s && cumplimiento(s.titulo, e);
   if (c) m.append(el("li", { verde: "bien", amarillo: "ojo", rojo: "mal" }[c.color], `Plan ${c.pct}%`));
   if (e.km != null && !sinKm) m.append(el("li", "", `${unDecimal(e.km)} km`));
   if (e.minutos != null) m.append(el("li", "", `${Math.round(e.minutos)} min`));
   if (e.esfuerzo != null) m.append(el("li", "", `Esfuerzo ${e.esfuerzo}/10`));
-  if (e.fcMedia != null) m.append(el("li", e.fcMedia <= Z2 ? "bien" : "ojo", `FC ${Math.round(e.fcMedia)}`));
+  if (e.fcMedia != null) m.append(el("li", !z2 ? "" : e.fcMedia <= z2 ? "bien" : "ojo", `FC ${Math.round(e.fcMedia)}`));
   if (e.pctSobreZ2 != null) m.append(el("li", e.pctSobreZ2 <= 10 ? "bien" : e.pctSobreZ2 <= 30 ? "ojo" : "mal", `${Math.round(e.pctSobreZ2)}% sobre Z2`));
   if (e.rodilla != null) m.append(el("li", e.rodilla > 3 ? "mal" : e.rodilla > 1 ? "ojo" : "bien", `Dolor ${e.rodilla}/10`));
   return m;
@@ -717,7 +717,7 @@ function cuadrosDe(e, s = sesionDe[e.fecha]) {
   if (c) poner(`${c.pct}%`, "del plan", { verde: "bien", amarillo: "ojo", rojo: "mal" }[c.color]);
   if (e.km != null) poner(unDecimal(e.km), "km");
   if (e.minutos != null) poner(Math.round(e.minutos), "min");
-  if (e.fcMedia != null) poner(Math.round(e.fcMedia), "FC media", e.fcMedia <= Z2 ? "bien" : "ojo");
+  if (e.fcMedia != null) poner(Math.round(e.fcMedia), "FC media", !Z2 ? "" : e.fcMedia <= Z2 ? "bien" : "ojo");
   if (e.pctSobreZ2 != null) poner(`${Math.round(e.pctSobreZ2)}%`, "sobre Z2", e.pctSobreZ2 <= 10 ? "bien" : e.pctSobreZ2 <= 30 ? "ojo" : "mal");
   if (e.esfuerzo != null) poner(e.esfuerzo, "esfuerzo");
   if (e.rodilla != null) poner(e.rodilla, "dolor", e.rodilla > 3 ? "mal" : e.rodilla > 1 ? "ojo" : "bien");
@@ -1007,7 +1007,7 @@ function prepararRespuestas(clave) {
   if (!manual.fecha.value) manual.fecha.value = hoy;
   manual.onsubmit = async (ev) => {
     ev.preventDefault();
-    const datos = { fecha: manual.fecha.value, km: Number(manual.km.value), ...respuestasDe(manual) };
+    const datos = { a_mano: true, fecha: manual.fecha.value, km: Number(manual.km.value), ...respuestasDe(manual) };
     if (manual.minutos.value) datos.minutos = Number(manual.minutos.value);
     const boton = manual.querySelector("button");
     boton.disabled = true; boton.textContent = "Guardando…";
@@ -1033,8 +1033,9 @@ async function cargarCoach(clave) {
   quitar.type = "button";
   quitar.addEventListener("click", async () => {
     if (!confirm(`¿Dejar de compartir tus datos con ${coach.nombre}?`)) return;
-    await fetch(`${BUZON}/coach`, { method: "DELETE", headers: { Authorization: `Bearer ${clave}` } }).catch(() => {});
-    p.textContent = "Ya no compartes tus datos con un coach.";
+    const ok = await fetch(`${BUZON}/coach`, { method: "DELETE", headers: { Authorization: `Bearer ${clave}` } }).then((x) => x.ok).catch(() => false);
+    if (ok) p.textContent = "Ya no compartes tus datos con un coach.";
+    else quitar.textContent = "No se pudo: tu coach aún ve tus datos. Reintentar";
   });
   p.append(quitar);
 }
@@ -1086,7 +1087,7 @@ async function cargarEquipo(clave) {
     }
     const u = susEntrenos[0];
     if (u) {
-      caja.append(el("p", "vacio", `Último: ${bonita(u.fecha)}${u.sensacion ? ` · “${u.sensacion}”` : ""}`), medidasDe(u, r.estados.find((s) => s.entreno === u.fecha)));
+      caja.append(el("p", "vacio", `Último: ${bonita(u.fecha)}${u.sensacion ? ` · “${u.sensacion}”` : ""}`), medidasDe(u, r.estados.find((s) => s.entreno === u.fecha), false, a.perfil?.z2 ?? null));
       const motivos = [];
       if (u.rodilla > 3) motivos.push(`dolor ${u.rodilla}/10`);
       if (u.pctSobreZ2 > 30) motivos.push(`${Math.round(u.pctSobreZ2)}% sobre Z2`);

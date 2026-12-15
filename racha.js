@@ -1,6 +1,7 @@
 // Racha flexible del plan de media maratón.
 // Regla: una sesión del plan cuenta si hay un entreno ese día, o el día siguiente
 // cuando ese día siguiente no tiene sesión propia (un entreno cuenta primero para su propio día).
+// Dos sesiones el mismo día se cumplen con el entreno de ese día (se guarda uno por día).
 // Una sesión sin entreno se pierde recién cuando pasó su día de margen; mientras tanto queda "pendiente".
 
 function sumarDias(fechaIso, dias) {
@@ -16,7 +17,6 @@ const esSalidaACorrer = (e) => e.km == null || e.km >= KM_MINIMO; // sin dato de
 function calcularRacha(sesiones, entrenos, hoy) {
   const fechasEntreno = new Set(entrenos.filter(esSalidaACorrer).map((e) => e.fecha));
   const fechasSesion = new Set(sesiones.map((s) => s.fecha));
-  const usadas = new Set();
   let racha = 0;
   let mejor = 0;
   const estados = [];
@@ -28,12 +28,11 @@ function calcularRacha(sesiones, entrenos, hoy) {
     }
     const manana = sumarDias(sesion.fecha, 1);
     let entreno = null;
-    if (fechasEntreno.has(sesion.fecha) && !usadas.has(sesion.fecha)) entreno = sesion.fecha;
-    else if (fechasEntreno.has(manana) && !usadas.has(manana) && !fechasSesion.has(manana)) entreno = manana;
+    if (fechasEntreno.has(sesion.fecha)) entreno = sesion.fecha;
+    else if (fechasEntreno.has(manana) && !fechasSesion.has(manana)) entreno = manana;
 
     let estado;
     if (entreno) {
-      usadas.add(entreno);
       racha += 1;
       mejor = Math.max(mejor, racha);
       estado = "hecha";

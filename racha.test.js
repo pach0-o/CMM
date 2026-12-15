@@ -36,7 +36,10 @@ assert.strictEqual(calcularRacha(plan, [], "2026-11-12").racha, 0);
 assert.strictEqual(calcularRacha(plan, [{ fecha: "2026-11-17", km: 0.3 }], "2026-11-17").racha, 0);
 assert.strictEqual(calcularRacha(plan, [{ fecha: "2026-11-17", km: 1 }], "2026-11-17").racha, 1);
 
-console.log("racha: 9 pruebas OK");
+// Dos sesiones el mismo día: el entreno del día cumple las dos, no corta la racha
+assert.strictEqual(calcularRacha([{ fecha: "2026-11-17" }, { fecha: "2026-11-17" }], corri("2026-11-17"), "2026-11-25").racha, 2);
+
+console.log("racha: 10 pruebas OK");
 
 // --- Lectura del link que manda el atajo ---
 const { leerEntrenos, numero } = require("./datos.js");

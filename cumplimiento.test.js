@@ -17,6 +17,8 @@ assert.deepStrictEqual(cumplimiento("5 km Z2", { km: 5.2 }), { color: "verde", p
 assert.deepStrictEqual(cumplimiento("10 km", { km: 6 }), { color: "amarillo", pct: 60 });
 assert.deepStrictEqual(cumplimiento("10 km", { km: 3 }), { color: "rojo", pct: 30 });
 assert.deepStrictEqual(cumplimiento("40' Z2", { km: 7, minutos: 41 }), { color: "verde", pct: 102 });
+assert.deepStrictEqual(cumplimiento("4x1 km a 5:05", { km: 7.5 }), { color: "verde", pct: 100 }); // con calentamiento
+assert.deepStrictEqual(cumplimiento("4x1 km a 5:05", { km: 2 }), { color: "amarillo", pct: 50 });
 assert.strictEqual(cumplimiento("40' Z2", { km: 7 }), null); // pide minutos y el entreno no los trae: sin color
 
 // Carga sRPE

@@ -2,12 +2,14 @@
 // - Semáforo: compara lo que pedía la sesión (km o minutos, leídos del título) con lo que se hizo.
 // - Carga sRPE: minutos × esfuerzo percibido (1-10). Forma = estado físico (promedio de 42 días) − fatiga (7 días).
 
+const SERIE_KM = /(\d+)\s*[×x]\s*(\d+(?:[.,]\d+)?)\s*km/i;
+
 // Lo que pide una sesión: { km } si el título trae distancia ("5,5 km"), si no { minutos } ("40' Z2", "10' + 4×3' + 5'")
 function objetivoDe(titulo) {
   const t = String(titulo || "");
   const num = (x) => Number(x.replace(",", "."));
   // Series en km ("4x1 km"): cuenta el total, no el largo de una serie
-  const serieKm = t.match(/(\d+)\s*[×x]\s*(\d+(?:[.,]\d+)?)\s*km/i);
+  const serieKm = t.match(SERIE_KM);
   if (serieKm) return { km: Number(serieKm[1]) * num(serieKm[2]) };
   const km = t.match(/(\d+(?:[.,]\d+)?)\s*km/i);
   if (km) return { km: num(km[1]) };
@@ -27,7 +29,9 @@ function cumplimiento(titulo, entreno) {
   const hecho = objetivo.km != null ? entreno.km : entreno.minutos;
   const meta = objetivo.km ?? objetivo.minutos;
   if (hecho == null || !(meta > 0)) return null;
-  const pct = Math.round((hecho / meta) * 100);
+  let pct = Math.round((hecho / meta) * 100);
+  // "4x1 km" no cuenta calentamiento, pausas ni vuelta a la calma: correr más que las series no es pasarse
+  if (SERIE_KM.test(titulo)) pct = Math.min(pct, 100);
   const color = pct >= 80 && pct <= 120 ? "verde" : pct >= 50 && pct <= 150 ? "amarillo" : "rojo";
   return { color, pct };
 }
