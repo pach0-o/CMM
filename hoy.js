@@ -27,6 +27,13 @@ function titular(titulo) {
   const simple = limpio.match(/(\d+(?:[.,]\d+)?)\s*(km\b|min\b|')/i);
   const hallado = serie || simple;
   if (!hallado) return { grande: limpio, detalle: "" };
+  if (!serie) { // de lejos se lee el total de la sesión, el mismo que guarda "Lo hice"
+    const o = objetivoDe(limpio);
+    if (!o) return limpio.length <= 24 ? { grande: limpio, detalle: "" } : { grande: "Sesión mixta", detalle: limpio };
+    if ((o.km ?? o.minutos) !== Number(simple[1].replace(",", "."))) {
+      return { grande: o.km ? `${String(o.km).replace(".", ",")} km` : `${o.minutos} min`, detalle: limpio };
+    }
+  }
   const unidad = (hallado[serie ? 3 : 2] || "").toLowerCase();
   const pegada = unidad === "'" || unidad === '"';
   // "10' + 4×3' + 5'" o "40' Z2 + 6 strides": se muestra lo principal, y el título completo debajo
@@ -47,6 +54,12 @@ function planificado(sesiones) {
   return null;
 }
 
+// Un plan sin fechas ("lunes, miércoles…"): de lunes a jueves es el de esta semana; de viernes a domingo, el de la próxima
+function lunesSugerido(hoy) {
+  const desdeLunes = (new Date(hoy + "T12:00:00Z").getUTCDay() + 6) % 7;
+  return sumarDias(hoy, (desdeLunes < 4 ? 0 : 7) - desdeLunes);
+}
+
 // La semana como una vuelta a la pista: cada sesión cumplida pinta un tramo
 function vuelta(sesionesSemana) {
   return {
@@ -58,5 +71,6 @@ function vuelta(sesionesSemana) {
 
 if (typeof module !== "undefined") {
   globalThis.objetivoDe ||= require("./cumplimiento.js").objetivoDe;
-  module.exports = { situacionDe, titular, planificado, vuelta };
+  globalThis.sumarDias ||= require("./racha.js").sumarDias;
+  module.exports = { situacionDe, titular, planificado, vuelta, lunesSugerido };
 }

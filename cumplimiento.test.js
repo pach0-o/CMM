@@ -12,6 +12,17 @@ assert.deepStrictEqual(objetivoDe("Calidad: 4x1 km a 5:05"), { km: 4 }); // seri
 assert.deepStrictEqual(objetivoDe("Recuperacion 25 min"), { minutos: 25 });
 assert.deepStrictEqual(objetivoDe("Rodaje Z2 40 min + 4 strides"), { minutos: 40 });
 
+// Títulos como los escribe cualquier coach (antes guardaban 2 km, 3 km, 20 min, 70 min y 2 min)
+for (const [titulo, pide] of [
+  ["2 km suave + 6 km ritmo + 2 km suave", { km: 10 }],
+  ["2 km + 4x1 km a 4:50 + 2 km", { km: 8 }],
+  ["1h 20 min suave", { minutos: 80 }], ["1h20", { minutos: 80 }], ["Fondo 1 hora", { minutos: 60 }], ["1,5 h suave", { minutos: 90 }],
+  ["40 min a 5:30 min/km", { minutos: 40 }], ["8 km a 5'30\"/km", { km: 8 }], ["8 km a 5 min/km", { km: 8 }],
+  ["12 km con 3 km a ritmo", { km: 12 }], ["8 km (2 suaves + 4 ritmo + 2)", { km: 8 }],
+  ["4x3' con 2' rec", { minutos: 12 }], ["30' + 4x20\"", { minutos: 30 }],
+  ["15 min + 3 km tempo + 10 min", null], ["6x800 m rec 2'", null], ["2 km + 6x400 + 2 km", null], ["12 km, últimos 3 km fuerte", null],
+]) assert.deepStrictEqual(objetivoDe(titulo), pide, titulo);
+
 // Semáforo
 assert.deepStrictEqual(cumplimiento("5 km Z2", { km: 5.2 }), { color: "verde", pct: 104 });
 assert.deepStrictEqual(cumplimiento("10 km", { km: 6 }), { color: "amarillo", pct: 60 });

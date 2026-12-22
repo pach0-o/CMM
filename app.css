@@ -159,7 +159,11 @@ details > .dos + p { margin-top: 12px; }
 /* Formularios */
 .formulario { display: grid; gap: 14px; }
 .campo { display: grid; gap: 5px; font-size: 15px; font-weight: 600; min-width: 0; }
-input:not([type=radio], [type=file]), select, textarea { width: 100%; min-width: 0; min-height: 48px; font-size: 16px; font-weight: 400; background: var(--papel); border: 2px solid var(--linea); border-radius: 12px; padding: 10px 12px; }
+input[type=file] { min-height: 48px; width: 100%; min-width: 0; overflow: hidden; font-size: 14px; font-weight: 400; }
+input[type=file]::file-selector-button { min-height: 48px; padding: 0 16px; margin-right: 12px; font: 700 15px var(--f-marca); color: var(--tinta); background: var(--papel); border: 2px solid var(--linea); border-radius: 12px; }
+.acepto { display: grid; grid-template-columns: 24px 1fr; gap: 12px; font-size: 15px; line-height: 1.4; }
+.acepto input { width: 24px; height: 24px; margin: 0; accent-color: var(--acento); }
+input:not([type=radio], [type=file], [type=checkbox]), select, textarea { width: 100%; min-width: 0; min-height: 48px; font-size: 16px; font-weight: 400; background: var(--papel); border: 2px solid var(--linea); border-radius: 12px; padding: 10px 12px; }
 input[type=date] { -webkit-appearance: none; appearance: none; text-align: left; }
 input:focus, select:focus, textarea:focus { outline: none; border-color: var(--acento); }
 ::placeholder { color: var(--tenue); opacity: 1; }

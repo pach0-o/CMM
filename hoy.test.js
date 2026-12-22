@@ -1,7 +1,7 @@
 // Ejecutar:  node cmm/hoy.test.js
 const assert = require("assert");
 const fs = require("fs");
-const { situacionDe, titular, planificado, vuelta } = require("./hoy.js");
+const { situacionDe, titular, planificado, vuelta, lunesSugerido } = require("./hoy.js");
 const { calcularRacha } = require("./racha.js");
 
 const PLAN = [
@@ -43,6 +43,9 @@ const casos = {
   "10' + 4×3' RC + 5'": ["4×3'", "10' + 4×3' RC + 5'"],
   "Series 6x400": ["6×400", "Series"],
   "Fartlek libre": ["Fartlek libre", ""],
+  "2 km suave + 6 km ritmo + 2 km suave": ["10 km", "2 km suave + 6 km ritmo + 2 km suave"],
+  "15 min + 3 km tempo + 10 min": ["Sesión mixta", "15 min + 3 km tempo + 10 min"],
+  "1h 20 min suave": ["80 min", "1h 20 min suave"],
 };
 for (const [t, [grande, detalle]] of Object.entries(casos)) assert.deepEqual(titular(t), { grande, detalle }, t);
 
@@ -53,6 +56,12 @@ assert.deepEqual(p("5 km suaves", "3,1 km de regreso"), { km: 8.1 });
 assert.equal(p("5 km suaves", "30' Z2"), null, "km y minutos no se suman");
 assert.equal(p("Fartlek libre"), null, "si el plan no trae número, se pregunta");
 assert.equal(p(), null);
+
+assert.deepEqual(["2026-12-21", "2026-12-24", "2026-12-25", "2026-12-27"].map(lunesSugerido), ["2026-12-21", "2026-12-21", "2026-12-28", "2026-12-28"]);
+
+// Dos sesiones el mismo día: el entreno se compara con las dos juntas (antes salían 167 % y 250 %)
+const juntas = calcularRacha([{ fecha: "2026-12-18", titulo: "S1 · 6 km suave" }, { fecha: "2026-12-18", titulo: "S1 · 4 km regreso" }], [{ fecha: "2026-12-18", km: 10 }], "2026-12-18").estados;
+assert.deepEqual(juntas.map((s) => s.delDia), Array(2).fill("S1 · 6 km suave + 4 km regreso"));
 
 const v = vuelta(calcularRacha(PLAN, [{ fecha: "2026-12-16", km: 5 }], "2026-12-18").estados);
 assert.deepEqual([v.hechas, v.total, v.faltan.length], [1, 4, 2]);

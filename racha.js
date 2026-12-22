@@ -21,7 +21,10 @@ function calcularRacha(sesiones, entrenos, hoy) {
   let mejor = 0;
   const estados = [];
 
-  for (const sesion of sesiones) {
+  for (const s of sesiones) {
+    // Todo lo que tocaba ese día en un solo título: con eso se compara el entreno, que es uno por día
+    const delDia = sesiones.filter((x) => x.fecha === s.fecha).map((x, i) => (i ? String(x.titulo).replace(/^S\d+ · /, "") : x.titulo)).join(" + ");
+    const sesion = { ...s, delDia };
     if (sesion.fecha > hoy) {
       estados.push({ ...sesion, estado: "futura" });
       continue;

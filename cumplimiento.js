@@ -4,21 +4,32 @@
 
 const SERIE_KM = /(\d+)\s*[×x]\s*(\d+(?:[.,]\d+)?)\s*km/i;
 
-// Lo que pide una sesión: { km } si el título trae distancia ("5,5 km"), si no { minutos } ("40' Z2", "10' + 4×3' + 5'")
+// Lo que pide una sesión, en total: { km } ("2 km suave + 6 km ritmo + 2 km" → 10) o { minutos } ("10' + 4×3' + 5'" → 27).
+// null si el título no lo dice claro (mezcla km y minutos, series en metros…): la app pregunta en vez de inventar.
 function objetivoDe(titulo) {
-  const t = String(titulo || "");
   const num = (x) => Number(x.replace(",", "."));
-  // Series en km ("4x1 km"): cuenta el total, no el largo de una serie
-  const serieKm = t.match(SERIE_KM);
-  if (serieKm) return { km: Number(serieKm[1]) * num(serieKm[2]) };
-  const km = t.match(/(\d+(?:[.,]\d+)?)\s*km/i);
-  if (km) return { km: num(km[1]) };
-  let minutos = 0;
-  // Minutos con ' o "min". Series "4×3'" o "4x3 min": se multiplican; lo que queda suelto ("10'") se suma
-  const MIN = "\\s*(?:'|min\\b)";
-  const resto = t.replace(new RegExp(`(\\d+)\\s*[×x]\\s*(\\d+(?:[.,]\\d+)?)${MIN}`, "gi"), (_, n, m) => { minutos += Number(n) * num(m); return ""; });
-  for (const m of resto.matchAll(new RegExp(`(\\d+(?:[.,]\\d+)?)${MIN}`, "gi"))) minutos += num(m[1]);
-  return minutos > 0 ? { minutos } : null;
+  const t = String(titulo || "")
+    .replace(/\(.*?\)/g, " ")
+    // "1h 20 min" → "80 min"
+    .replace(/\b(\d(?:[.,]\d+)?)\s*h(?:oras?|rs?)?(?![a-zñ])(?:\s*(?:y\s*)?(\d{1,2})(?!\d|\s*km)\s*(?:min\b|')?)?/gi, (_, h, m) => `${num(h) * 60 + Number(m || 0)} min `)
+    // Ritmos: "5:30 min/km", "a 5:05", "5'30\"/km", "5 min/km"
+    .replace(/\d+\s*(?::\s*\d{2}|'\s*\d{2})(?:\s*"|\s*min\b)?(?:\s*\/\s*km)?|\d+\s*(?:min|')\s*\/\s*km/gi, " ")
+    .replace(/\d+\s*[×x]\s*\d+\s*(?:"|''|seg\b|s\b)/gi, " "); // 4x20": rectas cortas, no cambian el total
+  const total = { km: 0, minutos: 0 };
+  for (const entera of t.split("+")) {
+    const parte = entera.replace(/\s(?:con|incluye)\s.*$/i, ""); // "12 km con 3 km a ritmo" son 12
+    const serie = parte.match(/(\d+)\s*[×x]\s*(\d+(?:[.,]\d+)?)\s*(km\b|min\b|')?/i);
+    if (serie) {
+      if (!serie[3]) return null; // 6x800 m, 6x400
+      total[/km/i.test(serie[3]) ? "km" : "minutos"] += Number(serie[1]) * num(serie[2]);
+      continue;
+    }
+    const sueltos = [...parte.matchAll(/(\d+(?:[.,]\d+)?)\s*(km\b|min\b|')/gi)];
+    if (sueltos.length > 1) return null;
+    if (sueltos.length) total[/km/i.test(sueltos[0][2]) ? "km" : "minutos"] += num(sueltos[0][1]);
+  }
+  if ((total.km > 0) === (total.minutos > 0)) return null;
+  return total.km ? { km: Math.round(total.km * 100) / 100 } : { minutos: total.minutos };
 }
 
 // Color de una sesión hecha. Devuelve { color, pct } o null si no hay cómo comparar (falta el dato).

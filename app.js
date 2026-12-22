@@ -160,7 +160,10 @@ function textoCentral({ tipo, sesiones, proxima, entreno }) {
     return [`${hechas} de ${total}`, detalle, ""];
   }
   if (tipo === "extra") return [entreno.km != null ? `${coma(entreno.km)} km` : entreno.minutos != null ? `${Math.round(entreno.minutos)} min` : "Hecho", `Salida extra, hoy ${dia(D.hoy)}`, ""];
-  if (tipo === "sin-plan") return ["Trae tu plan", "y aquí verás qué te toca cada día", ""];
+  if (tipo === "sin-plan") {
+    const n = D.entrenos.length;
+    return n ? [n === 1 ? "1 salida" : `${n} salidas`, "Con tu plan verás además qué te toca cada día", ""] : ["Trae tu plan", "y aquí verás qué te toca cada día", ""];
+  }
   if (tipo === "terminado") {
     const { hechas, total } = vuelta(D.estados);
     return ["Plan terminado", `Cumpliste ${hechas} de ${total} sesiones`, ""];
@@ -169,7 +172,7 @@ function textoCentral({ tipo, sesiones, proxima, entreno }) {
   const s = sesiones[0] || proxima;
   let { grande, detalle } = titular(s.titulo);
   if (sesiones.length > 1) { grande = `${sesiones.length} sesiones`; detalle = sesiones.map((x) => sinPrefijo(x.titulo)).join(" y "); }
-  if (tipo === "antes") return [grande, detalle, `Tu plan parte el ${bonita(proxima.fecha)}`];
+  if (tipo === "antes") return [`Partes el ${dia(proxima.fecha)}`, `${bonita(proxima.fecha)}: ${sinPrefijo(proxima.titulo)}`, "Hoy no te toca nada"];
   if (tipo === "ayer") return [grande, `${detalle ? `${detalle}, ` : ""}quedó de ayer`, "Si corres hoy, cuenta igual"];
   return [grande, `${detalle ? `${detalle}, ` : ""}hoy ${dia(D.hoy)}`, s.hora ? `A las ${s.hora}` : semana];
 }
@@ -217,7 +220,7 @@ function pintarHoy() {
   // Botones
   const principal = $("b-principal"), otras = [];
   let accion = null;
-  const cambie = ["Cambié algo", () => abrirCambie({ fecha: D.hoy, sesiones: s.sesiones, ...planificado(s.sesiones) })];
+  const cambie = ["Cambié algo", () => abrirCambie({ fecha: D.hoy, sesiones: s.sesiones })];
   if ((tipo === "toca" || tipo === "ayer") && E.imprevistos.some((i) => i.fecha === D.hoy)) {
     otras.push(["Al final la hice", () => loHice(s.sesiones)], cambie); // ya avisó que no podía: no se le insiste
   } else if (tipo === "toca" || tipo === "ayer") {
@@ -229,9 +232,10 @@ function pintarHoy() {
     if (entreno.esfuerzo == null) accion = ["¿Cómo te sentiste?", () => abrirSentir({ fecha: entreno.fecha, origen: "respuestas", entreno })];
     otras.push(["Corregir", () => corregir(entreno)]);
   } else {
-    if (tipo === "sin-plan") accion = ["Traer mi plan", () => traerPlan("archivo")];
     if (tipo === "terminado" && E.plan) accion = ["Traer mi próximo plan", () => traerPlan("archivo")];
-    otras.push(["Salí igual", () => abrirCambie({ fecha: D.hoy, sesiones: [] })]);
+    const salida = () => abrirCambie({ fecha: D.hoy, sesiones: [] });
+    if (tipo === "sin-plan") { accion = ["Anotar una salida", salida]; otras.push(["Traer mi plan", () => traerPlan("archivo")]); }
+    else otras.push(["Corrí igual", salida]);
   }
   principal.hidden = !accion;
   if (accion) { principal.textContent = accion[0]; principal.onclick = accion[1]; }
@@ -255,7 +259,7 @@ function burbuja(e, conFecha) {
 }
 function medidasDe(e, sesion, z2) {
   const m = el("ul", "medidas num"), poner = (texto, estado = "") => m.append(el("li", estado, texto));
-  const c = sesion && !e.segunPlan && cumplimiento(sesion.titulo, e);
+  const c = sesion && !e.segunPlan && cumplimiento(sesion.delDia, e);
   if (c) poner(`${c.pct}% del plan`, { verde: "bien", amarillo: "ojo", rojo: "mal" }[c.color]);
   if (e.km != null) poner(`${coma(e.km)} km`);
   if (e.minutos != null) poner(`${Math.round(e.minutos)} min`);
@@ -282,7 +286,7 @@ function filaSesion(s, e) {
   ico.innerHTML = `<svg aria-hidden="true"><use href="#i-${tipoDe(s.titulo)}"/></svg>`;
   txt.append(el("b", "", sinPrefijo(s.titulo)), el("span", "", esHoy ? `hoy ${dia(s.fecha)}` : bonita(s.fecha)));
   if (s.estado === "hecha") {
-    const c = !e?.segunPlan && cumplimiento(s.titulo, e);
+    const c = !e?.segunPlan && cumplimiento(s.delDia || s.titulo, e);
     dato.append(e?.km != null ? unDecimal(e.km) : e?.minutos != null ? `${Math.round(e.minutos)}'` : "✓");
     dato.append(el("small", c ? { verde: "bien", amarillo: "ojo", rojo: "mal" }[c.color] : "", c ? `${c.pct}% del plan` : e?.segunPlan ? "según el plan" : e?.km != null ? "km" : ESTADO.hecha));
   } else if (ESTADO[s.estado] || esHoy) {
@@ -325,7 +329,7 @@ function pintarPlan() {
   $("mis-sesiones").replaceChildren(...visibles.map((s) => {
     const li = el("li"), fila = el("div", "fila"), txt = el("div", "fila-txt");
     txt.append(el("b", "", s.titulo), el("span", "", bonita(s.fecha)));
-    const quitar = boton("enlace", "Quitar", () => guardarPlan(E.plan.filter((x) => x !== s), "sesion-error"));
+    const quitar = boton("enlace", "Quitar", () => guardarPlan((plan) => plan.filter((x) => x.fecha !== s.fecha || x.titulo !== s.titulo), "sesion-error"));
     quitar.setAttribute("aria-label", `Quitar ${bonita(s.fecha)}: ${s.titulo}`);
     fila.append(txt, quitar);
     li.append(fila);
@@ -346,9 +350,12 @@ function traerPlan(como) {
   $(mano ? "mi-semana" : "lector").scrollIntoView({ block: "start" });
   $(mano ? "sesion-texto" : como === "texto" ? "lector-texto" : "lector-archivo").focus({ preventScroll: true });
 }
-async function guardarPlan(nuevo, idError) {
+// `cambiar` recibe el plan que está en la nube, no el del teléfono: el coach pudo cargar sesiones mientras tanto
+async function guardarPlan(cambiar, idError) {
   mostrar(idError, "");
-  const r = await pedir("/plan", [...nuevo].sort((a, b) => a.fecha.localeCompare(b.fecha)));
+  const nube = await pedir("/plan");
+  if (!nube.ok || !nube.datos) { mostrar(idError, nube.error || "No pude leer tu plan. Intenta de nuevo."); return false; }
+  const r = await pedir("/plan", [...cambiar(nube.datos)].sort((a, b) => a.fecha.localeCompare(b.fecha)));
   if (!r.ok) { mostrar(idError, r.error); return false; }
   E.plan = r.datos.plan;
   escribir(GUARDADO.plan, E.plan);
@@ -359,7 +366,7 @@ $("sesion-form").addEventListener("submit", async (ev) => {
   ev.preventDefault();
   const fecha = $("sesion-fecha").value, titulo = $("sesion-texto").value.trim();
   if (!titulo) return;
-  if (await guardarPlan([...E.plan, { fecha, titulo, hora: null }], "sesion-error")) {
+  if (await guardarPlan((plan) => [...plan, { fecha, titulo, hora: null }], "sesion-error")) {
     $("sesion-texto").value = "";
     $("sesion-fecha").value = sumarDias(fecha, 1);
   }
@@ -390,23 +397,28 @@ $("lector-cancelar").addEventListener("click", cerrarLector);
 $("lector-guardar").addEventListener("click", async () => {
   // Las sesiones leídas reemplazan las del mismo día; las demás se mantienen
   const mezclar = (actual) => [...actual.filter((s) => !leidas.some((n) => n.fecha === s.fecha)), ...leidas];
-  const atleta = E.equipo.find((a) => a.id === $("lector-para").value);
+  let atleta = E.equipo.find((a) => a.id === $("lector-para").value);
   if (atleta) {
+    const equipo = await pedir("/equipo"); // su plan de ahora: pudo cambiarlo mientras esto estaba abierto
+    atleta = equipo.ok && equipo.datos.find((a) => a.id === atleta.id);
+    if (!atleta) return mostrar("lector-error", equipo.error || "Ese atleta ya no comparte su plan contigo.");
     const r = await pedir("/equipo/plan", { atleta: atleta.id, plan: mezclar(atleta.plan) });
     if (!r.ok) return mostrar("lector-error", r.error);
     mostrar("lector-ok", `Plan guardado para ${atleta.perfil?.nombre || "tu atleta"}.`);
     cargarEquipo();
-  } else if (!(await guardarPlan(mezclar(E.plan || []), "lector-error"))) return;
+  } else if (!(await guardarPlan(mezclar, "lector-error"))) return;
   cerrarLector();
   $("lector-form").reset();
-  $("lector-lunes").value = sumarDias(lunesDe(D.hoy), 7);
+  $("lector-lunes").value = lunesSugerido(D.hoy);
   if (!atleta) { $("lector").open = false; irA("hoy"); }
 });
 
 // --- YO ---
 function pintarYo() {
-  $("racha").textContent = D.racha;
-  $("mejor").textContent = D.mejor ? `Tu mejor racha: ${D.mejor}` : "Parte con tu primera sesión";
+  const sinPlan = !D.estados.length && D.entrenos.length; // sin plan no hay racha: se cuentan las salidas
+  $("racha").textContent = sinPlan || D.racha;
+  $("racha-que").textContent = sinPlan ? (sinPlan === 1 ? "salida anotada" : "salidas anotadas") : "sesiones seguidas";
+  $("mejor").textContent = sinPlan ? "Con un plan, aquí crece tu racha" : D.mejor ? `Tu mejor racha: ${D.mejor}` : "Parte con tu primera sesión";
   // La cadena: el plan entero, una fila cada tres semanas
   const esCarrera = (s) => s.fecha === D.carrera?.fecha;
   const entrenables = D.estados.filter((s) => !esCarrera(s));
@@ -436,7 +448,7 @@ function pintarYo() {
   $("feedback").replaceChildren(...(ultimo ? burbuja(ultimo, true) : []));
 
   $("historial").replaceChildren(...(D.entrenos.length ? D.entrenos.map((e) => {
-    const li = filaSesion({ fecha: e.fecha, titulo: D.sesionDe[e.fecha]?.titulo || e.sesion || "Salida extra", estado: "hecha" }, e);
+    const li = filaSesion({ fecha: e.fecha, titulo: D.sesionDe[e.fecha]?.delDia || e.sesion || "Salida extra", estado: "hecha" }, e);
     if (e.sensacion) li.append(el("p", "cita", `“${e.sensacion}”`));
     if (e.comentarioCoach) li.append(el("p", "coach-dice", `Tu coach: ${e.comentarioCoach}`));
     if (e.fecha >= sumarDias(D.hoy, -7)) li.append(boton("enlace", "Corregir", () => corregir(e)));
@@ -487,7 +499,7 @@ async function invitar(atleta) {
   $("invitar-mandar").hidden = false;
   $("invitar-mandar").textContent = "Mandar invitación";
   $("invitar-mandar").onclick = async () => {
-    const texto = `Entrena conmigo en Bidii: ${link}`;
+    const texto = atleta ? `Quiero ver tus entrenos y cargarte el plan en Bidii: ${link}` : `Entrena conmigo en Bidii: ${link}`;
     if (navigator.share) { try { await navigator.share({ text: texto }); } catch {} return; }
     try { await navigator.clipboard.writeText(texto); $("invitar-mandar").textContent = "Copiada, pégala donde quieras"; }
     catch { $("invitar-txt").textContent = texto; }
@@ -518,8 +530,8 @@ function loHice(sesiones) {
   if (p) abrirSentir({ ...registro, origen: "plan" });
   else abrirCambie(registro, "Tu plan no dice cuánto era. ¿Cuánto hiciste?");
 }
-function corregir(e) {
-  abrirCambie({ fecha: e.fecha, sesiones: [], km: e.km, minutos: e.minutos && Math.round(e.minutos), entreno: e });
+function corregir(e, nota = "Si saliste dos veces, pon el total del día.") {
+  abrirCambie({ fecha: e.fecha, sesiones: [], km: e.km, minutos: e.minutos && Math.round(e.minutos), entreno: e }, nota);
 }
 
 // Paso 1 (solo si algo cambió): cuánto fue
@@ -531,7 +543,7 @@ function abrirCambie(registro, nota) {
   f.km.value = R.km == null ? "" : coma(R.km);
   f.minutos.value = R.minutos ?? "";
   mostrar("c-nota", nota); mostrar("c-error", "");
-  abrir("cambie", R.entreno ? "Corregir entreno" : "¿Qué hiciste al final?");
+  abrir("cambie", R.entreno ? "Corregir entreno" : R.sesiones.length ? "¿Qué hiciste al final?" : "¿Cuánto corriste?");
 }
 for (const b of document.querySelectorAll("[data-mas]")) b.addEventListener("click", () => {
   const [campo, n] = b.dataset.mas.split(","), i = $("f-cambie")[campo];
@@ -543,8 +555,16 @@ $("f-cambie").addEventListener("submit", (ev) => {
   if (km == null && minutos == null) return mostrar("c-error", "Pon los km o los minutos.");
   if (km != null && (km < 1 || km > 100)) return mostrar("c-error", "Los km van de 1 a 100.");
   if (minutos != null && (minutos < 1 || minutos > 600)) return mostrar("c-error", "Los minutos van de 1 a 600.");
+  if (yaHabia(f.fecha.value)) return;
   abrirSentir({ ...R, fecha: f.fecha.value, km, minutos });
 });
+// Se guarda un entreno por día: si ya había uno, se corrige a la vista en vez de reemplazarlo callado
+function yaHabia(fecha) {
+  const e = E.guardados[fecha];
+  if (!e || R.entreno) return false;
+  corregir(e, `Ese día ya tenías ${cuanto({ km: e.km, minutos: e.minutos }) || "un entreno"}. Si saliste dos veces, pon el total.`);
+  return true;
+}
 
 // Paso 2: cómo se sintió. Es el único paso cuando hizo lo que decía el plan
 function cuanto({ km, minutos }) {
@@ -578,21 +598,29 @@ $("f-sentir").addEventListener("submit", async (ev) => {
   ev.preventDefault();
   const f = ev.target, b = f.querySelector("[type=submit]");
   const datos = { fecha: R.fecha, esfuerzo: Number(f.esfuerzo.value), rodilla: R.rodilla };
-  if (f.sensacion.value.trim()) datos.sensacion = f.sensacion.value.trim();
+  const contado = f.sensacion.value.trim();
+  if (contado || (R.entreno || E.guardados[R.fecha])?.sensacion) datos.sensacion = contado; // vacío = la borró
   if (R.origen !== "respuestas") {
     for (const campo of ["km", "minutos", "fc_media"]) if (R[campo] != null) datos[campo] = R[campo];
+    if (R.entreno && R.origen === "mano") { datos.km ??= ""; datos.minutos ??= ""; } // vacío = lo borró al corregir
     datos[R.origen === "plan" ? "segun_plan" : "a_mano"] = true;
     datos.sin_feedback = true; // primero se guarda; el feedback se pide después, sin hacer esperar
   }
   b.disabled = true; b.textContent = "Guardando…"; mostrar("s-error", "");
   const r = await pedir(R.origen === "respuestas" ? "/entreno/respuestas" : "/entreno", datos);
   b.disabled = false; b.textContent = "Guardar";
-  if (!r.ok || !r.datos.entreno) return mostrar("s-error", r.error || "Menos de 1 km no se guarda.");
+  if (!r.ok || !r.datos?.entreno) {
+    const error = r.error || (r.datos?.ignorado ? "Menos de 1 km no se guarda." : "Se cortó la respuesta. Intenta de nuevo.");
+    if (!hoja.open) { irA("hoy"); mostrar("aviso", `No se guardó el entreno del ${bonita(datos.fecha)}. ${error}`); } // cerró el panel antes de saberlo
+    return mostrar("s-error", error);
+  }
+  mostrar("aviso", "");
   hoja.close();
   E.reciente = datos.fecha;
   E.intentados.delete(datos.fecha);
   recibir([r.datos.entreno]);
   irA("hoy");
+  $("hoy-grande").focus({ preventScroll: true });
   pedirFeedback();
 });
 
@@ -616,7 +644,8 @@ async function pedirFeedback() {
   pintarHoy();
   const r = await pedir("/entreno/respuestas", { fecha: e.fecha });
   E.escribiendo = null;
-  if (r.ok && r.datos.entreno) recibir([r.datos.entreno]); else pintar();
+  if (r.ok && r.datos?.entreno) recibir([r.datos.entreno]); else pintar();
+  pedirFeedback(); // si lo corrigió mientras tanto, falta el de los números nuevos
 }
 
 // --- La foto del reloj: opcional, y siempre se revisa antes de guardar ---
@@ -674,17 +703,20 @@ $("foto-archivo").addEventListener("change", async () => {
 $("f-foto").addEventListener("submit", (ev) => {
   ev.preventDefault();
   if (!$("foto-dia").hidden && ev.target.dia.value === "foto") R.fecha = R.fechaFoto;
+  if (!E.guardados[R.fecha]?.segunPlan && yaHabia(R.fecha)) return; // sobre un "Lo hice", la foto trae lo medido
   abrirSentir(R);
 });
 $("foto-corregir").addEventListener("click", () => abrirCambie(R));
 
 // --- No pude ---
 const MOTIVO = { "no-pude": "Falta de tiempo", dolor: "Dolor", enfermo: "Enfermedad", viaje: "Viaje", otro: "Otra cosa" };
+// Solo se ofrece mañana si la sesión es de hoy y mañana está libre: si no, ese entreno contaría para la de mañana
+const mananaSirve = () => D.situacion.tipo === "toca" && !D.estados.some((s) => s.fecha === sumarDias(D.hoy, 1));
 const AL_TIRO = {
-  "no-pude": "Pasa. Si puedes, hazla mañana: tu racha sigue viva un día más.",
-  dolor: "Hoy descansa y suelta esta sesión. Si el dolor sigue, consúltalo antes de volver.",
-  enfermo: "Hoy descansa y suelta esta sesión. Vuelve cuando te sientas bien.",
-  viaje: "Buen viaje. Si alcanzas a trotar mañana, cuenta igual.",
+  "no-pude": () => mananaSirve() ? "Pasa. Si puedes, hazla mañana: tu racha sigue viva un día más." : "Pasa. Suelta esta y sigue con la próxima.",
+  dolor: () => "Hoy descansa y suelta esta sesión. Si el dolor sigue, consúltalo antes de volver.",
+  enfermo: () => "Hoy descansa y suelta esta sesión. Vuelve cuando te sientas bien.",
+  viaje: () => mananaSirve() ? "Buen viaje. Si alcanzas a trotar mañana, cuenta igual." : "Buen viaje. Suelta esta y sigue con la próxima.",
 };
 function abrirNoPude() {
   $("f-nopude").reset();
@@ -693,7 +725,7 @@ function abrirNoPude() {
   abrir("nopude", "¿Qué pasó?");
 }
 async function avisar(motivo, texto) {
-  const f = $("f-nopude"), p = $("n-propuesta"), al = AL_TIRO[motivo] || "";
+  const f = $("f-nopude"), p = $("n-propuesta"), al = AL_TIRO[motivo]?.() || "";
   for (const i of f.motivo) i.disabled = true;
   p.textContent = `${al}\n\nPensando cómo seguir…`.trim();
   p.style.whiteSpace = "pre-wrap";
@@ -768,7 +800,7 @@ async function cargarCoach() {
   const p = $("mi-coach");
   p.hidden = !(r.ok && r.datos);
   if (p.hidden) return;
-  p.replaceChildren(`${r.datos.nombre} ve tu plan y tus entrenos. `, boton("enlace", "Dejar de compartir", async (ev) => {
+  p.replaceChildren(`${r.datos.nombre} ve tu plan, entrenos, pulso, molestias e imprevistos. `, boton("enlace", "Dejar de compartir", async (ev) => {
     if (!confirm(`¿Dejar de compartir tus datos con ${r.datos.nombre}?`)) return;
     const b = ev.target;
     if ((await pedir("/coach", undefined, "DELETE")).ok) p.textContent = "Ya no compartes tus datos con un coach.";
@@ -833,6 +865,7 @@ function entrar(paso) {
   $("entrada").hidden = !paso;
   for (const p of document.querySelectorAll(".paso")) p.hidden = p.id !== paso;
   scrollTo(0, 0);
+  if (paso) $(paso).querySelector("h1").focus({ preventScroll: true });
 }
 for (const b of document.querySelectorAll("[data-paso]")) b.addEventListener("click", () => entrar(b.dataset.paso));
 function abrirApp() {
@@ -840,26 +873,35 @@ function abrirApp() {
   calcular();
   llenarPerfil();
   $("sesion-fecha").value = D.hoy;
-  $("lector-lunes").value = sumarDias(lunesDe(D.hoy), 7); // el plan suele llegar el fin de semana
+  $("lector-lunes").value = lunesSugerido(D.hoy);
   pintar();
   irA(E.pestana);
+}
+// 24 caracteres sin los que se confunden (0/o, 1/l/i): el mismo formato que revisa el buzón
+function crearClave() {
+  return [...crypto.getRandomValues(new Uint8Array(24))].map((b) => "abcdefghjkmnpqrstuvwxyz23456789"[b % 31]).join("");
 }
 $("en-codigo").addEventListener("submit", async (ev) => {
   ev.preventDefault();
   mostrar("codigo-error", "");
   const b = ev.target.querySelector("[type=submit]");
   b.disabled = true;
-  const nombre = $("r-nombre").value.trim();
-  const r = await pedir("/registro", { invitacion: $("r-codigo").value, nombre }, "POST", "");
+  const nombre = $("r-nombre").value.trim(), invitacion = $("r-codigo").value.trim().toUpperCase();
+  // La clave nace aquí y se guarda antes de mandarla: si se corta internet, reintentar llega a la misma cuenta
+  let nueva = leer("bidii.clave-nueva");
+  if (nueva?.invitacion !== invitacion) nueva = { invitacion, clave: crearClave() };
+  escribir("bidii.clave-nueva", nueva);
+  const r = await pedir("/registro", { invitacion, nombre, clave: nueva.clave, acepta: $("r-acepta").checked }, "POST", "");
   b.disabled = false;
-  if (!r.ok || !r.datos.clave) return mostrar("codigo-error", r.error || "No pude crear la cuenta. Intenta de nuevo.");
+  if (!r.ok || !r.datos?.clave) return mostrar("codigo-error", r.error || "No pude crear la cuenta. Intenta de nuevo.");
   try { localStorage.setItem(GUARDADO.clave, r.datos.clave); } catch {}
+  escribir("bidii.clave-nueva", null);
   // Cuenta nueva: parte vacía, sin mostrar el plan de nadie
   Object.assign(E, { guardados: {}, plan: [], perfil: { nombre, carrera: null, z2: null, notas: "" } });
   escribir(GUARDADO.entrenos, {}); escribir(GUARDADO.plan, []); escribir(GUARDADO.perfil, E.perfil);
   history.replaceState(null, "", location.pathname);
   $("en-hola").textContent = `Hola, ${nombre}. ¿Qué carrera preparas?`;
-  if (r.datos.coach) $("en-coach").textContent = `${r.datos.coach} podrá ver tu plan y tus entrenos. Puedes dejar de compartir cuando quieras, en Yo.`;
+  if (r.datos.coach) $("en-coach").textContent = `${r.datos.coach} podrá ver tu plan, entrenos, pulso, molestias e imprevistos. Puedes dejar de compartir cuando quieras, en Yo.`;
   $("en-carrera-fecha").min = hoyLocal();
   $("en-clave-valor").textContent = r.datos.clave;
   const instalada = navigator.standalone || matchMedia("(display-mode: standalone)").matches;

@@ -31,17 +31,18 @@
   <picture><source srcset="marca/logo-oscuro.svg" media="(prefers-color-scheme: dark)"><img class="logo" src="marca/logo-claro.svg" alt="Bidii"></picture>
 
   <form class="paso" id="en-codigo" hidden>
-    <h1>Tu plan de running, día a día</h1>
+    <h1 tabindex="-1">Tu plan de running, día a día</h1>
     <p class="tenue">Ves qué te toca, marcas lo que hiciste y tu racha crece.</p>
     <label class="campo">Código de invitación<input id="r-codigo" maxlength="6" autocapitalize="characters" autocomplete="off" spellcheck="false" required></label>
     <label class="campo">Tu nombre<input id="r-nombre" maxlength="40" autocomplete="given-name" required></label>
     <p class="error" id="codigo-error" role="alert" hidden></p>
+    <label class="acepto"><input type="checkbox" id="r-acepta" required><span>Acepto que Bidii guarde mis entrenos, pulso, molestias y lo que escriba. Una IA los lee para darme feedback, y Pacho, que administra la app, puede verlos. Si me invitó un coach, también los ve. Puedo pedir que se borren cuando quiera.</span></label>
     <button class="principal" type="submit">Crear mi cuenta</button>
     <button class="enlace centro" type="button" data-paso="en-clave">Ya tengo clave</button>
   </form>
 
   <form class="paso" id="en-clave" hidden>
-    <h1>Entra con tu clave</h1>
+    <h1 tabindex="-1">Entra con tu clave</h1>
     <p class="tenue">Es la que copiaste al crear tu cuenta.</p>
     <label class="campo">Clave<input id="buzon-clave" type="password" autocomplete="current-password" required></label>
     <p class="error" id="clave-error" role="alert" hidden></p>
@@ -50,7 +51,7 @@
   </form>
 
   <form class="paso" id="en-carrera" hidden>
-    <h1 id="en-hola">¿Qué carrera preparas?</h1>
+    <h1 id="en-hola" tabindex="-1">¿Qué carrera preparas?</h1>
     <p class="tenue" id="en-coach">Con la fecha, Bidii te lleva la cuenta regresiva.</p>
     <label class="campo">Carrera<input id="en-carrera-nombre" maxlength="60" placeholder="Maratón de Santiago" required></label>
     <label class="campo">Fecha<input id="en-carrera-fecha" type="date" required></label>
@@ -60,8 +61,8 @@
   </form>
 
   <section class="paso" id="en-guardar" hidden>
-    <h1>Guarda tu clave</h1>
-    <p class="tenue">Es tu llave para entrar desde otro teléfono. No hay otra forma de recuperar la cuenta.</p>
+    <h1 tabindex="-1">Guarda tu clave</h1>
+    <p class="tenue">Es tu llave para entrar desde otro teléfono. Cópiala y pégala en tus notas: no hay otra forma de recuperar la cuenta.</p>
     <code class="clave" id="en-clave-valor"></code>
     <button class="secundario" type="button" id="en-copiar">Copiar clave</button>
     <p id="en-instalar"></p>
@@ -69,7 +70,7 @@
   </section>
 
   <section class="paso" id="en-plan" hidden>
-    <h1>Trae tu plan</h1>
+    <h1 tabindex="-1">Trae tu plan</h1>
     <p class="tenue">Bidii lo pasa a sesiones y tú las revisas antes de guardar.</p>
     <button class="secundario" type="button" data-traer="archivo">Foto o PDF</button>
     <button class="secundario" type="button" data-traer="texto">Mensaje de WhatsApp</button>
@@ -97,7 +98,7 @@
         <circle class="p-sol" id="sol" r="15"/>
       </svg>
       <div class="centro-pista" id="centro">
-        <h1 id="hoy-grande"></h1>
+        <h1 id="hoy-grande" tabindex="-1"></h1>
         <p id="hoy-detalle"></p>
         <p class="tenue" id="hoy-nota"></p>
       </div>
@@ -153,7 +154,7 @@
   <!-- YO -->
   <section class="vista" id="v-yo" aria-label="Yo" hidden>
     <h1 class="titulo">Tu constancia</h1>
-    <div class="racha"><strong class="num" id="racha">0</strong><p>sesiones seguidas<span class="tenue" id="mejor"></span></p></div>
+    <div class="racha"><strong class="num" id="racha">0</strong><p><span id="racha-que">sesiones seguidas</span><span class="tenue" id="mejor"></span></p></div>
     <section id="bloque-cadena">
       <h2>La cadena <small class="num" id="cadena-cuenta"></small></h2>
       <ol class="cadena" id="cadena"></ol>
