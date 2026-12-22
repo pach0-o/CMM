@@ -20,12 +20,14 @@ DESDE, CARRERA = date(2026, 11, 23), date(2027, 3, 7)
 
 
 def sesion(titulo, inicio):
-    """'S2 Calidad: 6x800 m a 5:05' → {'titulo': 'S2 · 🏃 Calidad: 6x800 m a 5:05', ...} (el formato que lee Bidii)."""
+    """'S2 Calidad: 6x800 m a 5:05' → {'titulo': 'S2 · 🏃 Calidad: 6x800 m a 5:05', ...} (el formato que lee Bidii).
+
+    Sin la hora: plan.js es público y diría cuándo sale a correr Pacho."""
     semana = re.match(r"S(\d+)\s*(.*)", titulo.strip())
     titulo = f"S{semana[1]} · 🏃 {semana[2]}" if semana else f"🏃 {titulo.strip()}"
     if isinstance(inicio, datetime):
-        return {"fecha": inicio.astimezone().date().isoformat(), "titulo": titulo, "hora": inicio.astimezone().strftime("%H:%M")}
-    return {"fecha": inicio.isoformat(), "titulo": titulo, "hora": None}
+        return {"fecha": inicio.astimezone().date().isoformat(), "titulo": titulo}
+    return {"fecha": inicio.isoformat(), "titulo": titulo}
 
 
 assert sesion("S2 Calidad: 6x800 m a 5:05", date(2026, 12, 1))["titulo"] == "S2 · 🏃 Calidad: 6x800 m a 5:05"
@@ -36,7 +38,7 @@ if __name__ == "__main__":
     sesiones = sorted(
         (sesion(str(e.icalendar_component.get("summary", "")), e.icalendar_component.decoded("dtstart"))
          for e in cal.search(event=True, start=inicio, end=inicio + timedelta(days=(CARRERA - DESDE).days + 1), expand=True)),
-        key=lambda s: (s["fecha"], s["hora"] or ""),
+        key=lambda s: s["fecha"],
     )
     assert sesiones and sesiones[-1]["fecha"] <= CARRERA.isoformat(), "El calendario no trajo sesiones"
 
