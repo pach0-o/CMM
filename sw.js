@@ -1,9 +1,9 @@
 // Service worker de Bidii: deja la app abrir sin internet.
 // Primero intenta internet (así siempre ves lo último); si no hay señal, usa la copia guardada.
 // Solo guarda la app (sus archivos, la marca y la fuente). El buzón NO pasa por aquí: son datos privados con clave.
-const CACHE = "bidii-v5";
-const ARCHIVOS = ["./", "index.html", "plan.js", "racha.js", "datos.js", "cumplimiento.js", "manifest.json", "icono.png",
-  "marca/marca.css", "marca/logo-claro.svg", "marca/logo-oscuro.svg", "marca/favicon-32.png", "fuentes/archivo.woff2"];
+const CACHE = "bidii-v6";
+const ARCHIVOS = ["./", "index.html", "app.css", "app.js", "plan.js", "racha.js", "datos.js", "cumplimiento.js", "hoy.js", "manifest.json", "icono.png",
+  "marca/marca.css", "marca/logo-claro.svg", "marca/logo-oscuro.svg", "marca/simbolo-oscuro.svg", "marca/favicon-32.png", "fuentes/archivo.woff2"];
 
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(ARCHIVOS)));
