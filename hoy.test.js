@@ -1,0 +1,67 @@
+// Ejecutar:  node cmm/hoy.test.js
+const assert = require("assert");
+const fs = require("fs");
+const { situacionDe, titular, planificado, vuelta } = require("./hoy.js");
+const { calcularRacha } = require("./racha.js");
+
+const PLAN = [
+  { fecha: "2026-12-15", titulo: "Series 4x1 km" }, { fecha: "2026-12-16", titulo: "30' Z2" },
+  { fecha: "2026-12-18", titulo: "8 km suaves" }, { fecha: "2026-12-20", titulo: "Tirada larga 13 km" },
+];
+const en = (hoy, corridos = [], plan = PLAN) => {
+  const entrenos = corridos.map((f) => ({ fecha: f, km: 5 })).reverse();
+  return situacionDe({ estados: calcularRacha(plan, entrenos, hoy).estados, entrenos, hoy });
+};
+
+// Una por fila de la tabla "Hoy" del diseño
+assert.equal(en("2026-12-18").tipo, "toca");
+assert.equal(en("2026-12-18", ["2026-12-18"]).tipo, "hecha");
+assert.equal(en("2026-12-17").tipo, "ayer");
+assert.equal(en("2026-12-17").sesiones[0].titulo, "30' Z2");
+assert.equal(en("2026-12-19", ["2026-12-18"]).tipo, "descanso");
+assert.equal(en("2026-12-19", ["2026-12-18"]).proxima.fecha, "2026-12-20");
+assert.equal(en("2026-12-18", [], []).tipo, "sin-plan");
+assert.equal(en("2026-12-18", ["2026-12-18"], []).tipo, "extra");
+assert.equal(en("2026-12-10").tipo, "antes");
+assert.equal(en("2026-12-25").tipo, "terminado");
+// Hacer hoy la de ayer la cumple; salir en un día libre no
+assert.equal(en("2026-12-17", ["2026-12-17"]).tipo, "hecha");
+assert.equal(en("2026-12-17", ["2026-12-16", "2026-12-17"]).tipo, "extra");
+// Dos sesiones el mismo día van juntas y un entreno cumple las dos
+const doble = [{ fecha: "2026-12-18", titulo: "5 km suaves" }, { fecha: "2026-12-18", titulo: "3 km de regreso" }];
+assert.equal(en("2026-12-18", [], doble).sesiones.length, 2);
+assert.equal(en("2026-12-18", ["2026-12-18"], doble).sesiones.length, 2);
+
+const casos = {
+  "S5 · 🏃 Calidad: 4x1 km a 5:05": ["4×1 km", "Calidad a 5:05"],
+  "S2 · 🏃 Calidad: 6x800 m a 5:05": ["6×800 m", "Calidad a 5:05"],
+  "S1 · 🏃 Rodaje Z2 35 min": ["35 min", "Rodaje Z2"],
+  "S1 · 🏃 Tirada larga 10 km": ["10 km", "Tirada larga"],
+  "8 km suaves": ["8 km", "suaves"],
+  "12.5 km": ["12,5 km", ""],
+  "40' Z2 + 6 strides": ["40 min", "40' Z2 + 6 strides"],
+  "10' + 4×3' RC + 5'": ["4×3'", "10' + 4×3' RC + 5'"],
+  "Series 6x400": ["6×400", "Series"],
+  "Fartlek libre": ["Fartlek libre", ""],
+};
+for (const [t, [grande, detalle]] of Object.entries(casos)) assert.deepEqual(titular(t), { grande, detalle }, t);
+
+const p = (...titulos) => planificado(titulos.map((titulo) => ({ titulo })));
+assert.deepEqual(p("Calidad: 4x1 km a 5:05"), { km: 4 });
+assert.deepEqual(p("Rodaje Z2 35 min"), { minutos: 35 });
+assert.deepEqual(p("5 km suaves", "3,1 km de regreso"), { km: 8.1 });
+assert.equal(p("5 km suaves", "30' Z2"), null, "km y minutos no se suman");
+assert.equal(p("Fartlek libre"), null, "si el plan no trae número, se pregunta");
+assert.equal(p(), null);
+
+const v = vuelta(calcularRacha(PLAN, [{ fecha: "2026-12-16", km: 5 }], "2026-12-18").estados);
+assert.deepEqual([v.hechas, v.total, v.faltan.length], [1, 4, 2]);
+
+// Todo el plan real: ningún título queda vacío ni gigante
+const window = {}; eval(fs.readFileSync(__dirname + "/plan.js", "utf8"));
+for (const s of window.PLAN) {
+  const { grande } = titular(s.titulo);
+  assert.ok(grande && grande.length <= 24, s.titulo);
+}
+if (process.argv.includes("-v")) for (const s of window.PLAN) console.log(s.titulo, "→", titular(s.titulo), p(s.titulo));
+console.log("Hoy OK: situaciones, titulares, lo planificado y la vuelta de la semana");

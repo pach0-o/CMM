@@ -30,6 +30,7 @@ function normalizar(e) {
     pctSobreZ2: numero(e.pct_sobre_z2),
     rodilla: numero(e.rodilla),
     minutos: numero(e.minutos),
+    segunPlan: e.segun_plan === true,
     esfuerzo: numero(e.esfuerzo),
     sensacion: e.sensacion || "",
     feedback: e.feedback || "",
