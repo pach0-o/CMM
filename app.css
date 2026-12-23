@@ -118,6 +118,29 @@ nav [aria-current] { color: var(--acento); }
 .filas .enlace { font-size: 15px; }
 .cita { margin-top: 6px; color: var(--tenue); font-size: 15px; overflow-wrap: anywhere; }
 
+/* Pelotón: cada persona es un círculo en la pista; su nombre y su avance se leen en la lista */
+.pista-gente { display: block; width: 100%; overflow: visible; margin: 14px 0 6px; }
+.pista-gente .suelo { fill: none; stroke: var(--pintado); stroke-width: 56; }
+.pista-gente .raya { fill: none; stroke: var(--carril); stroke-width: 1.5; opacity: .8; }
+.pista-gente .meta { stroke: var(--crema); stroke-width: 4; }
+.pista-gente circle { stroke: var(--noche); stroke-width: 2; }
+.pista-gente text { font: 800 10px var(--f-marca); text-anchor: middle; }
+.gente { margin-bottom: 18px; }
+.gente li { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 11px 0; border-top: 1px solid var(--linea); }
+.ini { width: 40px; height: 40px; border-radius: 50%; border: 2px solid var(--noche); display: grid; place-items: center; font-weight: 800; font-size: 15px; }
+.gente b { display: block; line-height: 1.3; overflow-wrap: anywhere; }
+.gente span { font-size: 14px; color: var(--tenue); }
+.gente .recibidos { font-weight: 700; font-size: 15px; }
+.bidii { min-height: 44px; min-width: 92px; padding: 0 14px; border-radius: 99px; border: 2px solid var(--acento); color: var(--acento); font-weight: 800; }
+.bidii[aria-pressed=true] { background: var(--acento); color: var(--sobre-acento); }
+.bidii.salta { animation: salto .35s cubic-bezier(.16, 1, .3, 1); }
+@keyframes salto { 40% { transform: scale(1.14) rotate(-3deg); } }
+#pel-bajada { margin-top: 6px; }
+#gente-error { margin-bottom: 12px; }
+#pel-salir { display: block; margin-top: 14px; }
+#pel-invitar-txt:not(:empty) { margin-top: 12px; }
+#sin-peloton { margin-top: 20px; }
+
 /* Yo */
 .racha { display: flex; align-items: flex-end; gap: 12px; }
 .racha strong { font-size: 100px; font-weight: 900; line-height: .78; font-stretch: 112%; }

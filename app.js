@@ -3,7 +3,7 @@
 // Todo cambio pasa por el estado E y termina en pintar(): la página nunca se recarga.
 
 const BUZON = "https://bidii-buzon.pachomilo2.workers.dev";
-const GUARDADO = { entrenos: "cmm.entrenos", plan: "bidii.plan", perfil: "bidii.perfil", clave: "bidii.clave" };
+const GUARDADO = { entrenos: "cmm.entrenos", plan: "bidii.plan", perfil: "bidii.perfil", clave: "bidii.clave", bidiis: "bidii.bidiis" };
 const DIAS = ["domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"];
 const MESES = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
 
@@ -60,6 +60,7 @@ const E = {
   pestana: "hoy", equipo: [], imprevistos: [], conexion: "",
   reciente: null,       // fecha que se acaba de anotar aquí
   escribiendo: null,    // fecha cuyo feedback está en camino
+  peloton: undefined,   // undefined = todavía no se sabe; null = no está en ninguno
   intentados: new Set(), // feedback que ya se pidió, para no gastar IA dos veces
 };
 // El atajo antiguo mandaba los entrenos en el link (#d=…): se siguen aceptando
@@ -86,7 +87,7 @@ function calcular() {
   const carrera = E.perfil ? E.perfil.carrera : E.plan ? null : { nombre: "Media de Concepción", fecha: "2027-03-07" };
   const { racha, mejor, estados } = calcularRacha(plan, entrenos, hoy);
   const situacion = situacionDe({ estados, entrenos, hoy });
-  const ref = situacion.sesiones[0] || situacion.proxima || estados[estados.length - 1];
+  const ref = situacion.sesiones[0] || estados.find((s) => s.fecha >= lunesDe(hoy) && s.fecha <= sumarDias(lunesDe(hoy), 6)) || situacion.proxima || estados[estados.length - 1];
   const semana = ref ? Number(semanaDe(ref.titulo)) : null;
   const sesionDe = {}; // qué sesión del plan cumplió cada entreno; los que no están son salidas extra
   for (const s of estados) if (s.entreno) sesionDe[s.entreno] = s;
@@ -102,11 +103,12 @@ function calcular() {
 // --- Pestañas ---
 function irA(pestana) {
   E.pestana = pestana;
-  for (const p of ["hoy", "plan", "yo"]) $(`v-${p}`).hidden = p !== pestana;
+  for (const p of ["hoy", "plan", "peloton", "yo"]) $(`v-${p}`).hidden = p !== pestana;
   for (const b of document.querySelectorAll("nav [data-ir]")) {
     if (b.dataset.ir === pestana) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current");
   }
   if (pestana === "hoy") pintarHoy(); // la pista se mide al dibujarla: tiene que estar a la vista
+  if (pestana === "peloton") { pintarPeloton(); cargarPeloton(); }
   scrollTo(0, 0);
 }
 for (const b of document.querySelectorAll("nav [data-ir]")) b.addEventListener("click", () => irA(b.dataset.ir));
@@ -413,6 +415,162 @@ $("lector-guardar").addEventListener("click", async () => {
   if (!atleta) { $("lector").open = false; irA("hoy"); }
 });
 
+// --- PELOTÓN ---
+// Colores de marca que se leen con su letra encima; se reparten por orden de llegada
+const COLORES = [["#FF8A3D", "#0F2038"], ["#2B4A6F", "#FFF5E8"], ["#FFF5E8", "#0F2038"], ["#0F2038", "#FFF5E8"], ["#8FB0D9", "#0F2038"]];
+const colorDe = (i) => COLORES[i % COLORES.length];
+const iniciales = (nombre) => [...nombre.replace(/\s/g, "")].slice(0, 2).join("").toUpperCase();
+const yLuego = (nombres) => nombres.length < 2 ? nombres.join("") : `${nombres.slice(0, -1).join(", ")} y ${nombres.at(-1)}`;
+function svg(etiqueta, atributos, texto) {
+  const e = document.createElementNS("http://www.w3.org/2000/svg", etiqueta);
+  for (const [k, v] of Object.entries(atributos)) e.setAttribute(k, v);
+  if (texto) e.textContent = texto;
+  return e;
+}
+function pintarPistaGente(gente) {
+  const linea = (d) => `M150 ${136 - d}H80A${56 - d} ${56 - d} 0 0 1 80 ${24 + d}H220A${56 - d} ${56 - d} 0 0 1 220 ${136 - d}H150`;
+  const carriles = [-21, 7, -7, 21].map((d) => svg("path", { d: linea(d), fill: "none" }));
+  const pista = $("pel-pista");
+  pista.replaceChildren(svg("path", { class: "suelo", d: linea(0) }), ...[-14, 0, 14].map((d) => svg("path", { class: "raya", d: linea(d) })),
+    svg("path", { class: "meta", d: "M150 108V164" }), ...carriles);
+  // Quien va igual que otro toma otro carril; si no queda, se corre un poco (hacia atrás si va adelantado)
+  const puestos = [];
+  for (const m of gente) {
+    const meta = m.total ? m.hechas / m.total : 0, paso = meta >= 0.5 ? -0.01 : 0.01;
+    let p;
+    for (let f = 0.03 + 0.94 * meta; !p && f > 0 && f < 1; f += paso) {
+      p = carriles.map((c) => c.getPointAtLength(c.getTotalLength() * f)).find((a) => puestos.every((b) => Math.hypot(a.x - b.x, a.y - b.y) > 25));
+    }
+    if (!p) continue; // no cabe en la pista: igual está en la lista
+    puestos.push(p);
+    const g = svg("g", { transform: `translate(${p.x} ${p.y})` });
+    g.append(svg("circle", { r: 12, fill: m.color[0] }), svg("text", { y: 3.5, fill: m.color[1] }, m.yo ? "TÚ" : iniciales(m.nombre)));
+    pista.append(g);
+  }
+}
+function pintarPeloton() {
+  const p = E.peloton, f = $("sin-peloton");
+  $("con-peloton").hidden = !p;
+  f.hidden = p !== null;
+  if (p === undefined) { $("pel-titulo").textContent = "Pelotón"; $("pel-bajada").textContent = E.pelotonError || "Buscando a tu gente…"; return; }
+  if (!p) {
+    const conCodigo = f.modo.value === "codigo", i = !f.codigo.value && E.invitacion; // la invitación viene con la cuenta; si escribe otro código, manda ese
+    $("pel-entrar-txt").textContent = i ? `Entrar al de ${i.de}` : "Tengo un código";
+    $("pel-titulo").textContent = i ? `${i.de} te invitó a su pelotón` : "Corre con tu gente";
+    $("pel-bajada").textContent = `${i ? `Se llama “${i.peloton}”. ` : ""}Avanza quien cumple su propio plan, no quien corre más rápido.`;
+    $("pel-nombre-label").hidden = conCodigo; f.peloton.required = !conCodigo;
+    $("pel-codigo-label").hidden = !conCodigo; f.codigo.required = conCodigo && !E.invitacion;
+    $("pel-codigo-txt").textContent = E.invitacion ? "¿Tienes otro código? (opcional)" : "Código";
+    $("pel-ok").textContent = conCodigo ? "Entrar al pelotón" : "Armar pelotón";
+    f.nombre.value ||= E.perfil?.nombre || "";
+    return;
+  }
+  const gente = p.miembros.map((m, i) => ({ ...m, color: colorDe(i) })).sort((a, b) => !!b.yo - !!a.yo);
+  const hechas = gente.reduce((a, m) => a + m.hechas, 0), total = gente.reduce((a, m) => a + m.total, 0), yo = gente.find((m) => m.yo);
+  $("pel-titulo").textContent = p.nombre;
+  $("pel-bajada").textContent = gente.length === 1 ? "Por ahora estás tú. Invita a alguien y aquí verán la semana de cada uno."
+    : !total ? "Nadie tiene sesiones cargadas esta semana."
+    : hechas === total ? `Pelotón completo: cumplieron las ${total} sesiones de la semana.`
+    : `Entre todos llevan ${hechas} de ${total} sesiones esta semana.`;
+  if (!$("v-peloton").hidden) pintarPistaGente(gente);
+  $("pel-bidiis").hidden = !yo?.de?.length;
+  if (yo?.de?.length) $("pel-bidiis").textContent = `${yLuego(yo.de)} te ${yo.de.length === 1 ? "dio" : "dieron"} un bidii por tu salida ${yo.ultimo.fecha === D.hoy ? "de hoy" : `del ${dia(yo.ultimo.fecha)}`}.`;
+  $("gente").replaceChildren(...gente.map((m) => {
+    const li = el("li"), ini = el("div", "ini", m.yo ? "TÚ" : iniciales(m.nombre)), txt = el("div"), u = m.ultimo;
+    [ini.style.background, ini.style.color] = m.color;
+    ini.setAttribute("aria-hidden", "true");
+    const cuanto = u && (u.km != null ? ` ${coma(u.km)} km` : u.minutos != null ? ` ${Math.round(u.minutos)} min` : "");
+    const salida = !u ? "Sin salidas estos días" : `Corrió${cuanto} ${u.fecha === D.hoy ? "hoy" : `el ${dia(u.fecha)}`}`;
+    txt.append(el("b", "", `${m.yo ? "Tú" : m.nombre}, ${m.total ? `${m.hechas} de ${m.total}` : "sin plan esta semana"}`),
+      el("span", "", (m.yo ? salida.replace("Corrió", "Corriste") : salida) + (m.racha > 1 ? `, ${m.racha} seguidas` : "")));
+    li.append(ini, txt);
+    if (m.yo) { if (m.bidiis) li.append(el("span", "recibidos num", m.bidiis === 1 ? "1 bidii" : `${m.bidiis} bidiis`)); }
+    else if (u) li.append(botonBidii(m));
+    return li;
+  }));
+}
+// Un bidii es un "bien ahí" por la última salida de alguien. Se ve al tiro y se mandan de a uno: el buzón los guarda juntos
+let cola = Promise.resolve(), porMandar = 0;
+function botonBidii(m) {
+  const original = E.peloton.miembros.find((x) => x.id === m.id);
+  const b = boton("bidii num", "", () => {
+    if (original.mandando) return; // el segundo toque espera a que llegue el primero
+    original.mandando = true;
+    const dar = !original.mio;
+    const poner = (si) => { original.mio = si; original.bidiis += si ? 1 : -1; dibujar(); };
+    poner(dar);
+    b.classList.toggle("salta", dar);
+    mostrar("gente-error", "");
+    porMandar++;
+    cola = cola.then(async () => {
+      const r = await pedir("/peloton/bidii", { para: m.id, fecha: m.ultimo.fecha, dar });
+      porMandar--;
+      original.mandando = false;
+      if (r.ok) return;
+      poner(!dar);
+      pintarPeloton(); // si cambió de pestaña, el botón que se ve es otro
+      mostrar("gente-error", r.error);
+      if (r.estado === 409) cargarPeloton(r.error);
+    });
+  });
+  const dibujar = () => {
+    b.textContent = original.bidiis ? `bidii ${original.bidiis}` : "bidii";
+    b.setAttribute("aria-pressed", original.mio);
+    b.setAttribute("aria-label", `Bidii para ${m.nombre}, ${original.bidiis}`);
+  };
+  dibujar();
+  return b;
+}
+function recibirPeloton({ peloton, invitacion }, error = "") {
+  const f = $("sin-peloton");
+  if (invitacion && !E.invitacion) f.modo.value = "codigo";
+  if (peloton && f.codigo.value) { f.codigo.value = ""; error = "Ya estás en este pelotón. Para entrar a otro, sal primero."; }
+  if (peloton && E.invitacion) mostrar("aviso", ""); // ya entró: sobra "te invitó"
+  E.peloton = peloton; E.invitacion = invitacion || null;
+  mostrar("gente-error", error);
+  pintarPeloton();
+  // En Hoy se avisa una sola vez de cada bidii nuevo y de la invitación
+  const yo = peloton?.miembros.find((m) => m.yo), visto = objeto(leer(GUARDADO.bidiis)) || {};
+  const antes = yo?.ultimo && visto.fecha === yo.ultimo.fecha ? visto.de : [];
+  const nuevos = (yo?.de || []).filter((n) => !antes.includes(n));
+  if (nuevos.length) mostrar("aviso", `${yLuego(nuevos)} te ${nuevos.length === 1 ? "dio" : "dieron"} un bidii.`);
+  else if (invitacion && !visto.invitacion) mostrar("aviso", `${invitacion.de} te invitó a su pelotón. Míralo en Pelotón.`);
+  escribir(GUARDADO.bidiis, { fecha: yo?.ultimo?.fecha, de: yo?.de || [], invitacion: !!invitacion });
+}
+async function cargarPeloton(error) {
+  await cola; // un bidii en camino todavía no está en la nube
+  const r = await pedir("/peloton");
+  if (porMandar) return; // tocó otro mientras llegaba la respuesta: esa versión ya es vieja
+  if (r.ok) return recibirPeloton(r.datos, error);
+  E.pelotonError = r.error;
+  if (E.peloton === undefined) pintarPeloton();
+}
+$("sin-peloton").codigo.addEventListener("input", pintarPeloton);
+$("sin-peloton").addEventListener("change", (ev) => { if (ev.target.name === "modo") { mostrar("pel-error", ""); pintarPeloton(); } });
+$("sin-peloton").addEventListener("submit", async (ev) => {
+  ev.preventDefault();
+  const f = ev.target, conCodigo = f.modo.value === "codigo", b = $("pel-ok");
+  mostrar("pel-error", "");
+  b.disabled = true;
+  const r = await pedir(conCodigo ? "/peloton/entrar" : "/peloton",
+    { nombre: f.nombre.value, acepta: f.acepta.checked, ...(conCodigo ? { codigo: f.codigo.value } : { peloton: f.peloton.value }) });
+  b.disabled = false;
+  if (r.estado === 409 || !r.estado) cargarPeloton(); // si se cortó la respuesta, puede que ya haya entrado
+  if (!r.ok) return mostrar("pel-error", r.error);
+  f.reset();
+  recibirPeloton(r.datos);
+  scrollTo(0, 0);
+});
+$("pel-invitar").addEventListener("click", () => invitar("peloton", "pel-invitar"));
+$("pel-salir").addEventListener("click", async () => {
+  if (!confirm(`¿Salir de ${E.peloton.nombre}? Dejan de ver tu avance. Para volver necesitas otra invitación.`)) return;
+  mostrar("gente-error", "");
+  await cola; // un bidii que llega después de salir lo volvería a meter
+  const r = await pedir("/peloton", undefined, "DELETE");
+  if (!r.ok) return mostrar("gente-error", `No se pudo: sigues en el pelotón. ${r.error}`);
+  recibirPeloton({ peloton: null });
+});
+
 // --- YO ---
 function pintarYo() {
   const sinPlan = !D.estados.length && D.entrenos.length; // sin plan no hay racha: se cuentan las salidas
@@ -489,24 +647,28 @@ async function copiar(texto, b, nodo) {
 }
 $("copiar-clave").addEventListener("click", () => copiar(leerClave(), $("copiar-clave"), $("clave-valor")));
 
-async function invitar(atleta) {
-  $("invitar-mandar").hidden = true;
-  $("invitar-txt").textContent = "Pidiendo un código…";
-  const r = await pedir("/invitacion", { atleta });
-  if (!r.ok) { $("invitar-txt").textContent = r.error; return; }
-  const link = `${location.origin}${location.pathname}?i=${r.datos.codigo}`;
-  $("invitar-txt").textContent = `Código ${r.datos.codigo}. Sirve una vez y vence en 7 días.`;
-  $("invitar-mandar").hidden = false;
-  $("invitar-mandar").textContent = "Mandar invitación";
-  $("invitar-mandar").onclick = async () => {
-    const texto = atleta ? `Quiero ver tus entrenos y cargarte el plan en Bidii: ${link}` : `Entrena conmigo en Bidii: ${link}`;
+// tipo: amigo · atleta · peloton. `id` es el comienzo de los ids donde se muestra el código y el botón de mandar
+async function invitar(tipo, id) {
+  const txt = $(`${id}-txt`), mandar = $(`${id}-mandar`);
+  mandar.hidden = true;
+  txt.textContent = "Pidiendo un código…";
+  const r = await pedir("/invitacion", { atleta: tipo === "atleta" });
+  if (!r.ok) { txt.textContent = r.error; return; }
+  const { codigo } = r.datos, link = `${location.origin}${location.pathname}?i=${codigo}`;
+  txt.textContent = `Código ${codigo}. Sirve para una persona y vence en 7 días.`;
+  mandar.hidden = false;
+  mandar.textContent = "Mandar invitación";
+  mandar.onclick = async () => {
+    const texto = tipo === "atleta" ? `Quiero ver tus entrenos y cargarte el plan en Bidii: ${link}`
+      : tipo === "peloton" ? `Súmate a mi pelotón en Bidii: ${link}\nSi ya tienes cuenta, pon el código ${codigo} en Pelotón.`
+      : `Entrena conmigo en Bidii: ${link}`;
     if (navigator.share) { try { await navigator.share({ text: texto }); } catch {} return; }
-    try { await navigator.clipboard.writeText(texto); $("invitar-mandar").textContent = "Copiada, pégala donde quieras"; }
-    catch { $("invitar-txt").textContent = texto; }
+    try { await navigator.clipboard.writeText(texto); mandar.textContent = "Copiada, pégala donde quieras"; }
+    catch { txt.textContent = texto; }
   };
 }
-$("invitar-btn").addEventListener("click", () => invitar(false));
-$("invitar-atleta").addEventListener("click", () => invitar(true));
+$("invitar-btn").addEventListener("click", () => invitar("amigo", "invitar"));
+$("invitar-atleta").addEventListener("click", () => invitar("atleta", "invitar"));
 
 // --- El panel de registro ---
 const hoja = $("hoja");
@@ -793,6 +955,7 @@ async function sincronizar() {
   pedirFeedback();
   cargarEquipo();
   cargarCoach();
+  cargarPeloton();
 }
 
 async function cargarCoach() {
@@ -897,7 +1060,7 @@ $("en-codigo").addEventListener("submit", async (ev) => {
   try { localStorage.setItem(GUARDADO.clave, r.datos.clave); } catch {}
   escribir("bidii.clave-nueva", null);
   // Cuenta nueva: parte vacía, sin mostrar el plan de nadie
-  Object.assign(E, { guardados: {}, plan: [], perfil: { nombre, carrera: null, z2: null, notas: "" } });
+  Object.assign(E, { guardados: {}, plan: [], perfil: { nombre, carrera: null, z2: null, notas: "" }, peloton: undefined });
   escribir(GUARDADO.entrenos, {}); escribir(GUARDADO.plan, []); escribir(GUARDADO.perfil, E.perfil);
   history.replaceState(null, "", location.pathname);
   $("en-hola").textContent = `Hola, ${nombre}. ¿Qué carrera preparas?`;
@@ -933,16 +1096,25 @@ $("en-clave").addEventListener("submit", async (ev) => {
   if (!plan.ok || !perfil.ok) return mostrar("clave-error", plan.estado === 401 ? "Esa clave no funciona. Revisa que esté completa." : plan.error || perfil.error);
   try { localStorage.setItem(GUARDADO.clave, clave); } catch {}
   $("buzon-clave").value = "";
-  Object.assign(E, { guardados: {}, plan: plan.datos, perfil: perfil.datos });
+  Object.assign(E, { guardados: {}, plan: plan.datos, perfil: perfil.datos, peloton: undefined });
+  mostrar("aviso", "");
   escribir(GUARDADO.entrenos, {}); escribir(GUARDADO.plan, E.plan); escribir(GUARDADO.perfil, E.perfil);
   abrirApp();
   sincronizar();
 });
 
 // --- Partir ---
-if (leerClave()) { abrirApp(); sincronizar(); }
-else {
-  $("r-codigo").value = (new URLSearchParams(location.search).get("i") || "").toUpperCase().slice(0, 6);
+const codigoDelLink = (new URLSearchParams(location.search).get("i") || "").toUpperCase().slice(0, 6);
+if (leerClave()) {
+  if (codigoDelLink) { // ya tiene cuenta: el link lo invita al pelotón
+    E.pestana = "peloton";
+    $("sin-peloton").modo.value = "codigo"; $("sin-peloton").codigo.value = codigoDelLink;
+    history.replaceState(null, "", location.pathname);
+  }
+  abrirApp();
+  sincronizar();
+} else {
+  $("r-codigo").value = codigoDelLink;
   entrar("en-codigo");
 }
 // La app instalada queda abierta por días: al volver se actualiza la fecha y lo que llegó

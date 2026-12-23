@@ -151,6 +151,31 @@
     </details>
   </section>
 
+  <!-- PELOTÓN: con-peloton o sin-peloton, según si la persona ya está en uno -->
+  <section class="vista" id="v-peloton" aria-label="Pelotón" hidden>
+    <h1 class="titulo" id="pel-titulo">Pelotón</h1>
+    <p class="tenue" id="pel-bajada" role="status"></p>
+    <div id="con-peloton" hidden>
+      <svg class="pista-gente" id="pel-pista" viewBox="-12 -8 324 176" role="img" aria-label="Avance de la semana de cada persona"></svg>
+      <p class="dicho" id="pel-bidiis" hidden></p>
+      <ul class="gente" id="gente"></ul>
+      <p class="error" id="gente-error" role="alert" hidden></p>
+      <button type="button" class="secundario" id="pel-invitar">Invitar a alguien</button>
+      <p id="pel-invitar-txt" role="status"></p>
+      <button type="button" class="enlace" id="pel-invitar-mandar" hidden>Mandar invitación</button>
+      <button type="button" class="enlace" id="pel-salir">Salir del pelotón</button>
+    </div>
+    <form class="formulario" id="sin-peloton" hidden>
+      <fieldset id="pel-modos"><legend class="oculto">Cómo partir</legend><div class="opciones dos"><label><input type="radio" name="modo" value="armar" checked><span>Armar uno</span></label><label><input type="radio" name="modo" value="codigo"><span id="pel-entrar-txt">Tengo un código</span></label></div></fieldset>
+      <label class="campo" id="pel-nombre-label">Nombre del pelotón<input name="peloton" maxlength="40" placeholder="Los del domingo" autocomplete="off"></label>
+      <label class="campo" id="pel-codigo-label"><span id="pel-codigo-txt">Código</span><input name="codigo" maxlength="6" autocapitalize="characters" autocomplete="off" spellcheck="false"></label>
+      <label class="campo">Tu nombre<input name="nombre" maxlength="40" autocomplete="given-name" required></label>
+      <label class="acepto"><input type="checkbox" name="acepta" required><span>Acepto que el pelotón vea mi nombre, cuántas sesiones cumplo, mi racha y la fecha, km y minutos de mi última salida. Nunca ve mi pulso, molestias, notas ni por qué no pude. Cualquiera del pelotón puede invitar a más gente, y puedo salir cuando quiera.</span></label>
+      <p class="error" id="pel-error" role="alert" hidden></p>
+      <button class="principal" type="submit" id="pel-ok">Armar pelotón</button>
+    </form>
+  </section>
+
   <!-- YO -->
   <section class="vista" id="v-yo" aria-label="Yo" hidden>
     <h1 class="titulo">Tu constancia</h1>
@@ -188,7 +213,7 @@
     <p id="mi-coach" hidden></p>
     <details id="invitar">
       <summary>Invitar</summary>
-      <p class="tenue">Un amigo tiene su cuenta aparte. Un atleta queda en tu equipo: ves sus entrenos y le cargas el plan.</p>
+      <p class="tenue">Un amigo tiene su cuenta aparte y puede entrar a tu pelotón. Un atleta queda en tu equipo: ves sus entrenos y le cargas el plan.</p>
       <div class="dos"><button type="button" class="secundario" id="invitar-btn">A un amigo</button><button type="button" class="secundario" id="invitar-atleta">A un atleta</button></div>
       <p id="invitar-txt" role="status"></p>
       <button type="button" class="enlace" id="invitar-mandar" hidden>Mandar invitación</button>
@@ -205,6 +230,7 @@
   <nav aria-label="Secciones">
     <button type="button" data-ir="hoy"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 18h18M7 18a5 5 0 0 1 10 0M12 5v3M4.5 9.5l2 1.8M19.5 9.5l-2 1.8"/></svg>Hoy</button>
     <button type="button" data-ir="plan"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h9"/><circle cx="19" cy="18" r="1.6"/></svg>Plan</button>
+    <button type="button" data-ir="peloton"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="7" cy="9" r="3"/><circle cx="17" cy="9" r="3"/><path d="M2 19c0-3 2-5 5-5s5 2 5 5M12 19c0-3 2-5 5-5s5 2 5 5"/></svg>Pelotón</button>
     <button type="button" data-ir="yo"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.5-7 8-7s8 3 8 7"/></svg>Yo</button>
   </nav>
 </main>
