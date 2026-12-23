@@ -13,8 +13,8 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="icon" href="marca/favicon-32.png">
 <meta name="theme-color" content="#FFF5E8">
-<link rel="stylesheet" href="marca/marca.css?v=11">
-<link rel="stylesheet" href="app.css?v=11">
+<link rel="stylesheet" href="marca/marca.css?v=12">
+<link rel="stylesheet" href="app.css?v=12">
 </head>
 <body>
 <!-- Íconos por tipo de sesión -->
@@ -31,11 +31,11 @@
 
   <form class="paso" id="en-codigo" hidden>
     <h1 tabindex="-1">Tu plan de running, día a día</h1>
-    <p class="tenue">Ves qué te toca, marcas lo que hiciste y tu racha crece.</p>
+    <p class="tenue">Ves qué te toca, marcas lo que hiciste y tu racha crece. Bidii no arma planes: sigue el que ya tienes, o anota tus salidas sin plan.</p>
     <label class="campo">Código de invitación<input id="r-codigo" maxlength="6" autocapitalize="characters" autocomplete="off" spellcheck="false" required></label>
     <label class="campo">Tu nombre<input id="r-nombre" maxlength="40" autocomplete="given-name" required></label>
     <p class="error" id="codigo-error" role="alert" hidden></p>
-    <label class="acepto"><input type="checkbox" id="r-acepta" required><span>Acepto que Bidii guarde mis entrenos, pulso, molestias y lo que escriba. Una IA los lee para darme feedback, y Pacho, que administra la app, puede verlos. Si me invitó un coach, también los ve. Puedo pedir que se borren cuando quiera.</span></label>
+    <label class="acepto"><input type="checkbox" id="r-acepta" required><span>Acepto que Bidii guarde mis entrenos, pulso, molestias y lo que escriba. Una IA los lee para darme feedback, y Pacho, que administra la app, puede verlos. Si me invitó un coach, también los ve. Se guardan en Cloudflare y en una copia en el computador de Pacho. Puedo pedir que se borren cuando quiera; de la copia salen en unos 30 días.</span></label>
     <button class="principal" type="submit">Crear mi cuenta</button>
     <button class="enlace centro" type="button" data-paso="en-clave">Ya tengo clave</button>
   </form>
@@ -69,12 +69,12 @@
   </section>
 
   <section class="paso" id="en-plan" hidden>
-    <h1 tabindex="-1">Trae tu plan</h1>
-    <p class="tenue">Bidii lo pasa a sesiones y tú las revisas antes de guardar.</p>
+    <h1 tabindex="-1">¿Tienes un plan?</h1>
+    <p class="tenue">Tráelo: Bidii lo pasa a sesiones y tú las revisas antes de guardar.</p>
     <button class="secundario" type="button" data-traer="archivo">Foto o PDF</button>
     <button class="secundario" type="button" data-traer="texto">Mensaje de WhatsApp</button>
     <button class="secundario" type="button" data-traer="mano">Escribirlo a mano</button>
-    <button class="enlace centro" type="button" data-traer="">Lo dejo para después</button>
+    <button class="enlace centro" type="button" data-traer="">No tengo plan, solo anotar</button>
   </section>
 </main>
 
@@ -129,8 +129,9 @@
       </form>
       <p class="tenue" id="lector-ok" role="status" hidden></p>
       <div id="lector-resultado" hidden>
-        <h2>Revisa antes de guardar</h2>
+        <h2 id="lector-revisa" tabindex="-1">Revisa antes de guardar</h2>
         <ol class="filas" id="lector-sesiones"></ol>
+        <label class="acepto" id="lector-reemplazar-label"><input type="checkbox" id="lector-reemplazar"><span>Cambia mi plan anterior: borra las otras sesiones que tenía desde hoy.</span></label>
         <button class="principal" type="button" id="lector-guardar">Guardar estas sesiones</button>
         <button class="enlace centro" type="button" id="lector-cancelar">Descartar</button>
       </div>
@@ -142,7 +143,7 @@
       <ol class="filas" id="mis-sesiones"></ol>
       <form class="formulario" id="sesion-form">
         <label class="campo">Día<input id="sesion-fecha" type="date" required></label>
-        <label class="campo">Qué toca<input id="sesion-texto" maxlength="120" placeholder="40' Z2 + 6 strides" required></label>
+        <label class="campo">Qué toca<input id="sesion-texto" maxlength="120" placeholder="5 km suave" required></label>
         <p class="error" id="sesion-error" role="alert" hidden></p>
         <button class="secundario" type="submit">Agregar sesión</button>
       </form>
@@ -151,11 +152,12 @@
 
   <!-- PELOTÓN: con-peloton o sin-peloton, según si la persona ya está en uno -->
   <section class="vista" id="v-peloton" aria-label="Pelotón" hidden>
-    <h1 class="titulo" id="pel-titulo">Pelotón</h1>
+    <h1 class="titulo" id="pel-titulo" tabindex="-1">Pelotón</h1>
     <p class="tenue" id="pel-bajada" role="status"></p>
     <div id="con-peloton" hidden>
       <svg class="pista-gente" id="pel-pista" viewBox="-12 -22 324 196" role="img" aria-label="Avance de la semana de cada persona"></svg>
       <p class="dicho" id="pel-bidiis" hidden></p>
+      <p class="tenue">Un bidii es un “bien ahí” por la última salida de alguien.</p>
       <ul class="gente" id="gente"></ul>
       <p class="error" id="gente-error" role="alert" hidden></p>
       <button type="button" class="secundario" id="pel-invitar">Invitar a alguien</button>
@@ -202,7 +204,7 @@
         <label class="campo">Tu nombre<input id="p-nombre" maxlength="40" autocomplete="given-name"></label>
         <label class="campo">Carrera objetivo<input id="p-carrera" maxlength="60" placeholder="Maratón de Santiago"></label>
         <label class="campo">Fecha de la carrera<input id="p-fecha" type="date"></label>
-        <label class="campo">Límite de tu Z2 (pulsaciones por minuto)<input id="p-z2" type="number" inputmode="numeric" min="100" max="220" step="1" placeholder="155"></label>
+        <label class="campo">Límite de tu Z2, si lo sabes (pulsaciones por minuto)<input id="p-z2" type="number" inputmode="numeric" min="100" max="220" step="1" placeholder="155"></label>
         <label class="campo">Notas para el feedback<textarea id="p-notas" maxlength="500" rows="3" placeholder="Lesiones, objetivo, días que no puedes entrenar"></textarea></label>
         <p class="error" id="perfil-error" role="alert" hidden></p>
         <button class="secundario" type="submit">Guardar perfil</button>
@@ -240,7 +242,7 @@
   <form data-panel="sentir" id="f-sentir">
     <p class="tenue" id="s-resumen"></p>
     <fieldset id="s-cuando"><legend>¿Cuándo la hiciste?</legend><div class="opciones dos"><label><input type="radio" name="cuando" value="ayer"><span>Ayer</span></label><label><input type="radio" name="cuando" value="hoy"><span>Hoy</span></label></div></fieldset>
-    <fieldset><legend>Esfuerzo</legend><div class="diez"><label><input type="radio" name="esfuerzo" value="1" required><span>1</span></label><label><input type="radio" name="esfuerzo" value="2"><span>2</span></label><label><input type="radio" name="esfuerzo" value="3"><span>3</span></label><label><input type="radio" name="esfuerzo" value="4"><span>4</span></label><label><input type="radio" name="esfuerzo" value="5"><span>5</span></label><label><input type="radio" name="esfuerzo" value="6"><span>6</span></label><label><input type="radio" name="esfuerzo" value="7"><span>7</span></label><label><input type="radio" name="esfuerzo" value="8"><span>8</span></label><label><input type="radio" name="esfuerzo" value="9"><span>9</span></label><label><input type="radio" name="esfuerzo" value="10"><span>10</span></label></div><div class="extremos tenue"><span>muy suave</span><span>a tope</span></div></fieldset>
+    <fieldset><legend>Esfuerzo</legend><div class="diez"><label><input type="radio" name="esfuerzo" value="1"><span>1</span></label><label><input type="radio" name="esfuerzo" value="2"><span>2</span></label><label><input type="radio" name="esfuerzo" value="3"><span>3</span></label><label><input type="radio" name="esfuerzo" value="4"><span>4</span></label><label><input type="radio" name="esfuerzo" value="5"><span>5</span></label><label><input type="radio" name="esfuerzo" value="6"><span>6</span></label><label><input type="radio" name="esfuerzo" value="7"><span>7</span></label><label><input type="radio" name="esfuerzo" value="8"><span>8</span></label><label><input type="radio" name="esfuerzo" value="9"><span>9</span></label><label><input type="radio" name="esfuerzo" value="10"><span>10</span></label></div><div class="extremos tenue"><span>muy suave</span><span>a tope</span></div></fieldset>
     <fieldset><legend>¿Alguna molestia?</legend><div class="opciones tres"><label><input type="radio" name="rodilla" value="0"><span>Ninguna</span></label><label><input type="radio" name="rodilla" value="3"><span>Un poco</span></label><label><input type="radio" name="rodilla" value="6"><span>Harta</span></label></div></fieldset>
     <label class="campo">Algo más que contar (opcional)<input name="sensacion" maxlength="300" autocomplete="off"></label>
     <p class="error" id="s-error" role="alert" hidden></p>
@@ -277,12 +279,12 @@
 </dialog>
 <input type="file" id="foto-archivo" accept="image/*" hidden>
 
-<script src="plan.js?v=11"></script>
-<script src="racha.js?v=11"></script>
-<script src="datos.js?v=11"></script>
-<script src="cumplimiento.js?v=11"></script>
-<script src="hoy.js?v=11"></script>
-<script src="personaje.js?v=11"></script>
-<script src="app.js?v=11"></script>
+<script src="plan.js?v=12"></script>
+<script src="racha.js?v=12"></script>
+<script src="datos.js?v=12"></script>
+<script src="cumplimiento.js?v=12"></script>
+<script src="hoy.js?v=12"></script>
+<script src="personaje.js?v=12"></script>
+<script src="app.js?v=12"></script>
 </body>
 </html>

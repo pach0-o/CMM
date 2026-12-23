@@ -30,7 +30,7 @@ function tipoDe(titulo) {
 // Separa el título en lo que se lee de lejos y el resto:
 // "Calidad: 4x1 km a 5:05" → { grande: "4×1 km", detalle: "Calidad a 5:05" }
 function titular(titulo) {
-  const limpio = String(titulo || "").replace(/^S\d+ · /, "").replace(/^🏃\s*/, "").trim();
+  const limpio = enComun(titulo).replace(/^S\d+ · /, "").replace(/^🏃\s*/, "").trim();
   const serie = limpio.match(/(\d+)\s*[x×]\s*(\d+(?:[.,]\d+)?)\s*(km\b|min\b|m\b|'|seg\b|s\b|")?/i);
   const simple = limpio.match(/(\d+(?:[.,]\d+)?)\s*(km\b|min\b|')/i);
   const hallado = serie || simple;
@@ -79,6 +79,7 @@ function vuelta(sesionesSemana) {
 
 if (typeof module !== "undefined") {
   globalThis.objetivoDe ||= require("./cumplimiento.js").objetivoDe;
+  globalThis.enComun ||= require("./cumplimiento.js").enComun;
   globalThis.sumarDias ||= require("./racha.js").sumarDias;
   module.exports = { situacionDe, titular, planificado, vuelta, lunesSugerido, tipoDe };
 }

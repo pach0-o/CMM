@@ -1,6 +1,6 @@
 // Autoverificación del semáforo y la carga. Ejecutar:  node cmm/cumplimiento.test.js
 const assert = require("assert");
-const { objetivoDe, cumplimiento, cargaDe, formaYFatiga, cargaSemanal } = require("./cumplimiento.js");
+const { objetivoDe, cumplimiento, cargaDe, formaYFatiga, cargaSemanal, cargaConfiable } = require("./cumplimiento.js");
 
 // Lo que pide cada título
 assert.deepStrictEqual(objetivoDe("S3 · 🏃 5,5 km Z2"), { km: 5.5 });
@@ -31,6 +31,18 @@ assert.deepStrictEqual(cumplimiento("40' Z2", { km: 7, minutos: 41 }), { color: 
 assert.deepStrictEqual(cumplimiento("4x1 km a 5:05", { km: 7.5 }), { color: "verde", pct: 100 }); // con calentamiento
 assert.deepStrictEqual(cumplimiento("4x1 km a 5:05", { km: 2 }), { color: "amarillo", pct: 50 });
 assert.strictEqual(cumplimiento("40' Z2", { km: 7 }), null); // pide minutos y el entreno no los trae: sin color
+
+// Como lo escribe la gente (y la comilla que pone el iPhone)
+for (const [titulo, pide] of [["40’ Z2 + 6 strides", { minutos: 40 }], ["45 minutos suave", { minutos: 45 }], ["30 mins", { minutos: 30 }], ["trotar 5k", { km: 5 }], ["10K", { km: 10 }],
+  ["8 kms", { km: 8 }], ["8 kilómetros", { km: 8 }], ["3 series de 10 min", { minutos: 30 }], ["40 min a ritmo 10K", { minutos: 40 }], ["6 km a ritmo + 2 km", { km: 8 }], ["6x400", null]]) assert.deepStrictEqual(objetivoDe(titulo), pide, titulo);
+assert.deepStrictEqual(cumplimiento("10' + 4×3' RC + 5'", { minutos: 33 }), { color: "verde", pct: 100 }); // con las pausas
+assert.strictEqual(cumplimiento("20' + 4x20'' + 10'", { minutos: 60 }).color, "rojo"); // rectas cortas: no es una sesión de series
+
+// La carga solo se muestra con 12 semanas y todos los datos
+const parejo = Array.from({ length: 13 }, (_, i) => ({ fecha: new Date(Date.UTC(2026, 8, 1 + i * 7)).toISOString().slice(0, 10), minutos: 40, esfuerzo: 4 }));
+assert.strictEqual(cargaConfiable(parejo, "2026-11-25"), true);
+assert.strictEqual(cargaConfiable(parejo.slice(4), "2026-11-25"), false, "muy pocas semanas");
+assert.strictEqual(cargaConfiable([...parejo, { fecha: "2026-11-20", km: 12, esfuerzo: 6 }], "2026-11-25"), false, "falta la duración de una reciente");
 
 // Carga sRPE
 assert.strictEqual(cargaDe({ minutos: 40, esfuerzo: 5 }), 200);

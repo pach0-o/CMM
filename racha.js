@@ -39,7 +39,7 @@ function calcularRacha(sesiones, entrenos, hoy) {
       racha += 1;
       mejor = Math.max(mejor, racha);
       estado = "hecha";
-    } else if (manana >= hoy) {
+    } else if (manana >= hoy && !(manana === hoy && fechasEntreno.has(hoy) && fechasSesion.has(hoy))) { // el entreno de hoy ya fue para la de hoy
       estado = "pendiente"; // todavía está dentro de su margen: no corta la racha
     } else {
       estado = "perdida";

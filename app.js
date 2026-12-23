@@ -63,13 +63,6 @@ const E = {
   peloton: undefined,   // undefined = todavía no se sabe; null = no está en ninguno
   intentados: new Set(), // feedback que ya se pidió, para no gastar IA dos veces
 };
-// El atajo antiguo mandaba los entrenos en el link (#d=…): se siguen aceptando
-const delLink = leerEntrenos(location.hash);
-if (delLink.length) {
-  for (const e of delLink) E.guardados[e.fecha] = e;
-  escribir(GUARDADO.entrenos, E.guardados);
-  history.replaceState(null, "", location.pathname + location.search);
-}
 
 // --- Calcular: todo lo que se muestra sale de aquí ---
 let D = {};
@@ -179,7 +172,7 @@ function textoCentral({ tipo, sesiones, proxima, entreno }) {
     const detalle = faltan.length === 1 ? `Te falta la del ${dia(faltan[0].fecha)}` : faltan.length ? `Te faltan ${faltan.length} esta semana` : hechas === total ? "Semana completa" : "Semana cerrada";
     return [`${hechas} de ${total}`, detalle, ""];
   }
-  if (tipo === "extra") return [medida, `Salida extra, hoy ${dia(D.hoy)}`, ""];
+  if (tipo === "extra") return [medida, `${D.estados.some((x) => x.fecha <= D.hoy) ? "Salida extra, hoy" : "Hoy"} ${dia(D.hoy)}`, ""];
   if (D.carrera?.fecha === D.hoy && !sesiones.length) return [D.carrera.nombre || "Tu carrera", "Hoy es la carrera", ""];
   if (tipo === "sin-plan") {
     const n = D.entrenos.length;
@@ -218,17 +211,18 @@ function pintarHoy() {
   const deHoy = hecho ? entreno : anotado;
   const v = vuelta(D.deSemana(D.semana));
   // Ya avisó que no podía. Un dolor o una enfermedad de ayer también cuentan: no se le ofrece recuperarla
-  const cuidar = E.imprevistos.some((i) => i.fecha === sumarDias(D.hoy, -1) && ["dolor", "enfermo"].includes(i.motivo));
+  const cuidar = E.imprevistos.some((i) => i.fecha === sumarDias(D.hoy, -1) && ["dolor", "enfermo"].includes(i.motivo))
+    || E.guardados[sumarDias(D.hoy, -1)]?.rodilla >= 5; // o ayer anotó "harta" molestia
   const avisado = E.imprevistos.some((i) => i.fecha === D.hoy) || (tipo === "ayer" && cuidar);
   const { tono, cara, voz } = escenaDe({
     tipo, sesion: tipoDe(s.sesiones[0]?.titulo), fecha: D.hoy, racha: deHoy && !D.sesionDe[deHoy.fecha] ? 0 : D.racha, completa: v.total > 0 && v.hechas === v.total,
-    molestia: deHoy?.rodilla ?? 0, salidas: D.entrenos.length, sinPlan: !D.estados.length, avisado, cuidar, anotada: !hecho && !!anotado, esCarrera: D.carrera?.fecha === D.hoy,
+    molestia: deHoy?.rodilla ?? 0, salidas: D.entrenos.length, sinPlan: !D.estados.some((x) => x.fecha <= D.hoy), avisado, cuidar, anotada: !hecho && !!anotado, esCarrera: D.carrera?.fecha === D.hoy,
   });
   $("v-hoy").dataset.tipo = tipo;
   if (E.pestana === "hoy") tonar(tono);
   if ($("hoy-voz").textContent !== voz) $("hoy-voz").textContent = voz; // si es la misma, el lector de pantalla no la repite
-  $("hoy-racha").textContent = D.racha ? seguidas(D.racha)
-    : D.carrera && D.carrera.fecha >= D.hoy ? D.carrera.fecha === D.hoy ? "Es hoy" : `Faltan ${diasEntre(D.hoy, D.carrera.fecha)} días` : "";
+  $("hoy-racha").textContent = D.racha > 1 ? seguidas(D.racha)
+    : D.carrera && D.carrera.fecha >= D.hoy ? D.carrera.fecha === D.hoy ? "Es hoy" : diasEntre(D.hoy, D.carrera.fecha) === 1 ? "Falta 1 día" : `Faltan ${diasEntre(D.hoy, D.carrera.fecha)} días` : "";
 
   const [grande, detalle, nota] = textoCentral(s);
   $("hoy-grande").textContent = grande;
@@ -239,7 +233,7 @@ function pintarHoy() {
   $("pista-dibujo").setAttribute("aria-label", v.total ? `Llevas ${v.hechas} de ${v.total} sesiones de la semana` : "Pista sin sesiones");
   pintarPista(v.total ? v.hechas / v.total : 0, v.total, cara);
 
-  mostrar("hoy-dicho", hecho ? loQueViene() : "");
+  mostrar("hoy-dicho", hecho && !(entreno.rodilla >= 5) ? loQueViene() : ""); // con harta molestia no se anuncia la próxima
 
   // Botones
   const principal = $("b-principal"), otras = [];
@@ -305,8 +299,9 @@ function filaSesion(s, e) {
   txt.append(el("b", "", sinPrefijo(s.titulo)), el("span", "", esHoy ? `hoy ${dia(s.fecha)}` : bonita(s.fecha)));
   if (s.estado === "hecha") {
     const c = !e?.segunPlan && cumplimiento(s.delDia || s.titulo, e);
-    dato.append(e?.km != null ? unDecimal(e.km) : e?.minutos != null ? `${Math.round(e.minutos)}'` : "✓");
-    dato.append(el("small", c ? { verde: "bien", amarillo: "ojo", rojo: "mal" }[c.color] : "", c ? `${c.pct}% del plan` : e?.segunPlan ? "según el plan" : e?.km != null ? "km" : ESTADO.hecha));
+    const enMinutos = e?.minutos != null && objetivoDe(s.delDia || s.titulo)?.minutos != null; // el dato va en lo mismo que pedía el plan
+    dato.append(e?.km != null && !enMinutos ? unDecimal(e.km) : e?.minutos != null ? `${Math.round(e.minutos)}'` : "✓");
+    dato.append(el("small", c ? { verde: "bien", amarillo: "ojo", rojo: "mal" }[c.color] : "", c ? `${c.pct}% del plan` : e?.segunPlan ? "según el plan" : e?.km != null && !enMinutos ? "km" : ESTADO.hecha));
   } else if (ESTADO[s.estado] || esHoy) {
     dato.append(el("small", "", esHoy ? "te toca" : ESTADO[s.estado]));
   }
@@ -374,7 +369,9 @@ function traerPlan(como) {
   $(mano ? "sesion-texto" : como === "texto" ? "lector-texto" : "lector-archivo").focus({ preventScroll: true });
 }
 // `cambiar` recibe el plan que está en la nube, no el del teléfono: el coach pudo cargar sesiones mientras tanto
-async function guardarPlan(cambiar, idError) {
+let colaPlan = Promise.resolve(); // de a uno: dos cambios a la vez leían el mismo plan y volvía la sesión recién quitada
+function guardarPlan(cambiar, idError) { return colaPlan = colaPlan.catch(() => {}).then(() => guardarPlanYa(cambiar, idError)); }
+async function guardarPlanYa(cambiar, idError) {
   mostrar(idError, "");
   const nube = await pedir("/plan");
   if (!nube.ok || !nube.datos) { mostrar(idError, nube.error || "No pude leer tu plan. Intenta de nuevo."); return false; }
@@ -399,27 +396,34 @@ let leidas = [];
 $("lector-form").addEventListener("submit", async (ev) => {
   ev.preventDefault();
   mostrar("lector-error", ""); mostrar("lector-ok", "");
-  const archivo = $("lector-archivo").files[0], texto = $("lector-texto").value.trim();
+  let archivo = $("lector-archivo").files[0]; const texto = $("lector-texto").value.trim();
   if (!archivo && !texto) return mostrar("lector-error", "Elige un archivo o pega el texto del plan.");
-  if (archivo && archivo.size > 5_000_000) return mostrar("lector-error", "El archivo pesa más de 5 MB.");
   const b = ev.submitter || $("lector-form").querySelector("button");
   b.textContent = "Leyendo…"; b.disabled = true;
+  const nombreArchivo = archivo?.name;
+  if (archivo?.type.startsWith("image/")) archivo = (await achicar(archivo, 2400)) || archivo; // una foto del iPhone pasa fácil los 5 MB
+  if (archivo && archivo.size > 5_000_000) { b.textContent = "Leer plan"; b.disabled = false; return mostrar("lector-error", "El archivo pesa más de 5 MB."); }
   const parametros = new URLSearchParams({ lunes: $("lector-lunes").value, hoy: D.hoy });
-  if (archivo) parametros.set("nombre", archivo.name);
+  if (archivo) parametros.set("nombre", archivo.type === "image/jpeg" ? "plan.jpg" : nombreArchivo);
   const r = await pedir(`/leer-plan?${parametros}`, archivo || { texto });
   b.textContent = "Leer plan"; b.disabled = false;
   if (!r.ok) return mostrar("lector-error", r.error);
   leidas = r.datos.sesiones;
   $("lector-sesiones").replaceChildren(...leidas.map((s) => filaSesion({ ...s, estado: "futura" })));
+  const planActual = E.equipo.find((a) => a.id === $("lector-para").value)?.plan || E.plan || [];
+  $("lector-reemplazar-label").hidden = !planActual.some((s) => s.fecha >= D.hoy); // sin plan anterior no hay nada que cambiar
   $("lector-form").hidden = true;
   $("lector-resultado").hidden = false;
   $("lector-resultado").scrollIntoView({ block: "start" });
+  $("lector-revisa").focus({ preventScroll: true });
 });
-function cerrarLector() { $("lector-resultado").hidden = true; $("lector-form").hidden = false; leidas = []; }
+function cerrarLector() { $("lector-resultado").hidden = true; $("lector-form").hidden = false; $("lector-reemplazar").checked = false; leidas = []; }
 $("lector-cancelar").addEventListener("click", cerrarLector);
 $("lector-guardar").addEventListener("click", async () => {
-  // Las sesiones leídas reemplazan las del mismo día; las demás se mantienen
-  const mezclar = (actual) => [...actual.filter((s) => !leidas.some((n) => n.fecha === s.fecha)), ...leidas];
+  if (!leidas.length) return; // sin nada leído, "cambia mi plan" lo dejaría vacío
+  // Las sesiones leídas reemplazan las del mismo día; las demás se mantienen, salvo que pida cambiar el plan que venía
+  const nuevas = leidas, reemplazar = $("lector-reemplazar").checked;
+  const mezclar = (actual) => [...actual.filter((s) => !(reemplazar && s.fecha >= D.hoy) && !nuevas.some((n) => n.fecha === s.fecha)), ...nuevas];
   let atleta = E.equipo.find((a) => a.id === $("lector-para").value);
   if (atleta) {
     const equipo = await pedir("/equipo"); // su plan de ahora: pudo cambiarlo mientras esto estaba abierto
@@ -433,7 +437,7 @@ $("lector-guardar").addEventListener("click", async () => {
   cerrarLector();
   $("lector-form").reset();
   $("lector-lunes").value = lunesSugerido(D.hoy);
-  if (!atleta) { $("lector").open = false; irA("hoy"); }
+  if (!atleta) { $("lector").open = false; irA("hoy"); $("hoy-grande").focus({ preventScroll: true }); }
 });
 
 // --- PELOTÓN ---
@@ -463,7 +467,7 @@ function pintarPistaGente(gente) {
   }
   for (const { x, y, m } of puestos.sort((a, b) => a.y - b.y)) { // de atrás hacia adelante
     const g = svg("g", { transform: `translate(${x} ${y})` }), quien = svg("g", { transform: "translate(-20.6 -33) scale(.343)" });
-    quien.innerHTML = dibujar("listo", m.look);
+    quien.innerHTML = dibujar(m.total && m.hechas >= m.total ? "feliz" : "listo", m.look); // quien completó celebra: en la meta y en la partida se veían igual
     g.append(quien);
     if (m.yo) g.append(svg("text", { y: -36 }, "TÚ"));
     pista.append(g);
@@ -556,8 +560,11 @@ function recibirPeloton({ peloton, invitacion }, error = "") {
   const antes = yo?.ultimo && visto.fecha === yo.ultimo.fecha ? visto.de : [];
   const nuevos = (yo?.de || []).filter((n) => !antes.includes(n));
   if (nuevos.length) mostrar("aviso", `${yLuego(nuevos)} te ${nuevos.length === 1 ? "dio" : "dieron"} un bidii.`);
-  else if (invitacion && !visto.invitacion) mostrar("aviso", `${invitacion.de} te invitó a su pelotón. Míralo en Pelotón.`);
-  escribir(GUARDADO.bidiis, { fecha: yo?.ultimo?.fecha, de: yo?.de || [], invitacion: !!invitacion });
+  else if (invitacion) { // queda hasta que entre: se perdía al primer cierre
+    mostrar("aviso", `${invitacion.de} te invitó a su pelotón. `);
+    $("aviso").append(boton("enlace", "Ver invitación", () => irA("peloton")));
+  }
+  escribir(GUARDADO.bidiis, { fecha: yo?.ultimo?.fecha, de: yo?.de || [] });
 }
 async function cargarPeloton(error) {
   await cola; // un bidii en camino todavía no está en la nube
@@ -591,6 +598,8 @@ $("pel-salir").addEventListener("click", async () => {
   const r = await pedir("/peloton", undefined, "DELETE");
   if (!r.ok) return mostrar("gente-error", `No se pudo: sigues en el pelotón. ${r.error}`);
   recibirPeloton({ peloton: null });
+  scrollTo(0, 0);
+  $("pel-titulo").focus({ preventScroll: true });
 });
 
 // --- YO ---
@@ -598,8 +607,8 @@ function pintarYo() {
   const sinPlan = !D.estados.length && D.entrenos.length; // sin plan no hay racha: se cuentan las salidas
   $("racha").textContent = sinPlan || D.racha;
   $("yo-personaje").innerHTML = personaje(sinPlan || D.racha ? "feliz" : "listo");
-  $("racha-que").textContent = sinPlan ? (sinPlan === 1 ? "salida anotada" : "salidas anotadas") : "sesiones seguidas";
-  $("mejor").textContent = sinPlan ? "Con un plan, aquí crece tu racha" : D.mejor ? `Tu mejor racha: ${D.mejor}` : "Parte con tu primera sesión";
+  $("racha-que").textContent = sinPlan ? (sinPlan === 1 ? "salida anotada" : "salidas anotadas") : D.racha === 1 ? "sesión cumplida" : "sesiones seguidas";
+  $("mejor").textContent = sinPlan ? "Con un plan, aquí crece tu racha" : D.mejor > 1 ? `Tu mejor racha: ${D.mejor}` : D.mejor ? "Tu racha ya partió" : "Parte con tu primera sesión";
   // La cadena: el plan entero, una fila cada tres semanas
   const esCarrera = (s) => s.fecha === D.carrera?.fecha;
   const entrenables = D.estados.filter((s) => !esCarrera(s));
@@ -612,7 +621,7 @@ function pintarYo() {
     return c;
   }));
 
-  const forma = formaYFatiga(D.entrenos, D.hoy);
+  const forma = cargaConfiable(D.entrenos, D.hoy) && formaYFatiga(D.entrenos, D.hoy);
   $("carga").hidden = !forma;
   if (forma) {
     $("forma").replaceChildren(...[["Estado físico", forma.fisico], ["Fatiga", forma.fatiga], ["Forma", forma.forma]].map(([n, v]) => { const d = el("div"); d.append(el("b", "", v), n); return d; }));
@@ -629,7 +638,7 @@ function pintarYo() {
   $("feedback").replaceChildren(...(ultimo ? burbuja(ultimo, true) : []));
 
   $("historial").replaceChildren(...(D.entrenos.length ? D.entrenos.map((e) => {
-    const li = filaSesion({ fecha: e.fecha, titulo: D.sesionDe[e.fecha]?.delDia || e.sesion || "Salida extra", estado: "hecha" }, e);
+    const li = filaSesion({ fecha: e.fecha, titulo: D.sesionDe[e.fecha]?.delDia || e.sesion || (D.estados.some((x) => x.fecha <= e.fecha) ? "Salida extra" : "Salida"), estado: "hecha" }, e);
     if (e.sensacion) li.append(el("p", "cita", `“${e.sensacion}”`));
     if (e.comentarioCoach) li.append(el("p", "coach-dice", `Tu coach: ${e.comentarioCoach}`));
     if (e.fecha >= sumarDias(D.hoy, -7)) li.append(boton("enlace", "Corregir", () => corregir(e)));
@@ -736,7 +745,7 @@ for (const b of document.querySelectorAll("[data-mas]")) b.addEventListener("cli
 });
 $("f-cambie").addEventListener("submit", (ev) => {
   ev.preventDefault();
-  const f = ev.target, km = numero(f.km.value), minutos = numero(f.minutos.value);
+  const f = ev.target, km = numero(f.km.value), minutos = minutosDe(f.minutos.value);
   if (km == null && minutos == null) return mostrar("c-error", "Pon los km o los minutos.");
   if (km != null && (km < 1 || km > 100)) return mostrar("c-error", "Los km van de 1 a 100.");
   if (minutos != null && (minutos < 1 || minutos > 600)) return mostrar("c-error", "Los minutos van de 1 a 600.");
@@ -769,19 +778,23 @@ function abrirSentir(registro) {
   R.rodilla = previo?.rodilla ?? 0; // al corregir se respeta el valor que había, aunque no sea uno de los tres
   f.rodilla.value = R.rodilla >= 5 ? "6" : R.rodilla >= 1 ? "3" : "0";
   f.sensacion.value = previo?.sensacion || "";
+  if (R.respuestas) { // ya había contestado antes de ir a buscar la foto
+    f.esfuerzo.value = R.respuestas.esfuerzo; f.sensacion.value = R.respuestas.sensacion;
+    R.rodilla = R.respuestas.rodilla; f.rodilla.value = R.rodilla >= 5 ? "6" : R.rodilla >= 1 ? "3" : "0";
+  }
   $("s-foto").hidden = R.origen !== "plan";
   mostrar("s-error", "");
-  f.querySelector("[type=submit]").disabled = f.esfuerzo.value === "";
   abrir("sentir", "¿Cómo te sentiste?");
 }
 $("f-sentir").addEventListener("change", (ev) => {
   if (ev.target.name === "rodilla") R.rodilla = Number(ev.target.value);
   if (ev.target.name === "cuando") R.fecha = ev.target.value === "hoy" ? D.hoy : sumarDias(D.hoy, -1);
-  $("f-sentir").querySelector("[type=submit]").disabled = $("f-sentir").esfuerzo.value === "";
+  if (ev.target.name === "esfuerzo") mostrar("s-error", "");
 });
 $("f-sentir").addEventListener("submit", async (ev) => {
   ev.preventDefault();
   const f = ev.target, b = f.querySelector("[type=submit]");
+  if (!f.esfuerzo.value) { mostrar("s-error", "Falta el esfuerzo: elige del 1 al 10."); return f.esfuerzo[0].focus(); }
   const datos = { fecha: R.fecha, esfuerzo: Number(f.esfuerzo.value), rodilla: R.rodilla };
   const contado = f.sensacion.value.trim();
   if (contado || (R.entreno || E.guardados[R.fecha])?.sensacion) datos.sensacion = contado; // vacío = la borró
@@ -838,6 +851,8 @@ let volverDeFoto = {};
 for (const b of document.querySelectorAll("[data-foto]")) b.addEventListener("click", () => {
   const f = $("f-cambie");
   if (!f.hidden && f.fecha.value) R.fecha = f.fecha.value;
+  const s = $("f-sentir");
+  if (!s.hidden) R.respuestas = { esfuerzo: s.esfuerzo.value, rodilla: R.rodilla, sensacion: s.sensacion.value };
   if (b.id !== "foto-otra") volverDeFoto = { ...R };
   $("foto-archivo").value = "";
   $("foto-archivo").click();
@@ -887,7 +902,7 @@ $("foto-archivo").addEventListener("change", async () => {
 });
 $("f-foto").addEventListener("submit", (ev) => {
   ev.preventDefault();
-  if (!$("foto-dia").hidden && ev.target.dia.value === "foto") R.fecha = R.fechaFoto;
+  if (!$("foto-dia").hidden && ev.target.dia.value === "foto") { R.fecha = R.fechaFoto; R.entreno = undefined; } // ya no corrige el que abrió: es otro día
   if (!E.guardados[R.fecha]?.segunPlan && yaHabia(R.fecha)) return; // sobre un "Lo hice", la foto trae lo medido
   abrirSentir(R);
 });
@@ -918,10 +933,11 @@ async function avisar(motivo, texto) {
   for (const i of f.motivo) i.disabled = false;
   if (!r.ok) { p.textContent = `${al}\n\n${r.error}`.trim(); return; }
   const i = r.datos.imprevisto;
-  p.textContent = [i.propuesta || al || "Quedó anotado.", r.datos.coach && `Le avisé a ${r.datos.coach}.`].filter(Boolean).join("\n\n");
+  p.textContent = [i.propuesta || al || "Quedó anotado.", r.datos.coach && `${r.datos.coach} lo verá cuando abra Bidii.`].filter(Boolean).join("\n\n");
   $("n-listo").hidden = false;
   E.imprevistos.unshift(i);
   pintarHoy();
+  if (hoja.open) $("n-listo").focus({ preventScroll: true });
 }
 $("f-nopude").addEventListener("change", (ev) => {
   if (ev.target.name !== "motivo") return;
@@ -973,7 +989,7 @@ async function sincronizar() {
   if (imprevistos.ok) E.imprevistos = imprevistos.datos;
   const habia = Object.keys(E.guardados).length;
   const nuevos = recibir(entrenos.ok ? entrenos.datos : []);
-  if (JSON.stringify(E.perfil) !== perfilAntes || !habia) llenarPerfil();
+  if (JSON.stringify(E.perfil) !== perfilAntes) llenarPerfil(); // si no cambió, no se borra lo que esté escribiendo
   if (nuevos && habia) mostrar("aviso", nuevos === 1 ? "Llegó un entreno nuevo." : `Llegaron ${nuevos} entrenos nuevos.`);
   pedirFeedback();
   cargarEquipo();
@@ -1003,16 +1019,19 @@ async function cargarEquipo() {
   let alertas = 0;
   const responder = (etiqueta, ayuda, valor, texto, mandar) => {
     const form = el("form", "comentar"), campo = el("input"), b = el("button", "", texto);
-    campo.maxLength = 500; campo.placeholder = ayuda; campo.value = valor || "";
+    campo.maxLength = 500; campo.placeholder = ayuda; campo.defaultValue = valor || "";
     campo.setAttribute("aria-label", etiqueta);
     form.append(campo, b);
     form.addEventListener("submit", async (ev) => {
       ev.preventDefault();
       b.textContent = "…";
-      b.textContent = (await mandar(campo.value)).ok ? "Enviado" : "Reintentar";
+      const ok = (await mandar(campo.value)).ok;
+      if (ok) campo.defaultValue = campo.value; // ya no está a medio escribir
+      b.textContent = ok ? "Enviado" : "Reintentar";
     });
     return form;
   };
+  if ([...$("atletas").querySelectorAll("input")].some((i) => i.value !== i.defaultValue)) return; // hay un comentario sin mandar
   const lunes = lunesDe(D.hoy), domingo = sumarDias(lunes, 6);
   $("atletas").replaceChildren(...E.equipo.map((a) => {
     const nombre = a.perfil?.nombre || "Atleta";

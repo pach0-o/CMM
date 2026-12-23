@@ -41,21 +41,19 @@ assert.strictEqual(calcularRacha([{ fecha: "2026-11-17" }, { fecha: "2026-11-17"
 
 console.log("racha: 10 pruebas OK");
 
-// --- Lectura del link que manda el atajo ---
-const { leerEntrenos, numero } = require("./datos.js");
-const aBase64 = (obj) => Buffer.from(JSON.stringify(obj), "utf-8").toString("base64");
+// Martes y miércoles seguidos, y se saltó el martes: al hacer el miércoles el martes ya no se salva, y la racha no promete de más
+const seguidas = [{ fecha: "2026-12-20" }, { fecha: "2026-12-22" }, { fecha: "2026-12-23" }];
+assert.strictEqual(calcularRacha(seguidas, corri("2026-12-20", "2026-12-23"), "2026-12-23").racha, 1);
+assert.strictEqual(calcularRacha(seguidas, corri("2026-12-20"), "2026-12-23").racha, 1, "antes de salir, el martes todavía se puede anotar");
+assert.strictEqual(calcularRacha(seguidas, corri("2026-12-20", "2026-12-22", "2026-12-23"), "2026-12-23").racha, 3);
 
+// --- El formato de un entreno ---
+const { numero, minutosDe, normalizar } = require("./datos.js");
 const e1 = { fecha: "2026-11-17", km: "4,1 km", fc_media: "151 lpm", rodilla: "1", feedback: "Bien hecho 🔥 Z2 cumplida" };
-const e2 = { fecha: "2026-11-19", km: 3.5 };
-const link = "#d=" + encodeURIComponent(aBase64(e1) + "," + "basura!!" + "," + aBase64(e2));
-const leidos = leerEntrenos(link);
-assert.strictEqual(leidos.length, 2); // la línea dañada se ignora
-assert.deepStrictEqual([leidos[0].km, leidos[0].fcMedia, leidos[0].rodilla], [4.1, 151, 1]);
-assert.strictEqual(leidos[0].feedback, "Bien hecho 🔥 Z2 cumplida");
-assert.deepStrictEqual(leerEntrenos(""), []);
+const leido = normalizar(e1);
+assert.deepStrictEqual([leido.km, leido.fcMedia, leido.rodilla], [4.1, 151, 1]);
+assert.strictEqual(leido.feedback, "Bien hecho 🔥 Z2 cumplida");
+assert.deepStrictEqual(["47", "47:12", "1:05:30", "1:05", "a:b", ""].map(minutosDe), [47, 47.2, 65.5, 65, null, null]);
 assert.strictEqual(numero(""), null);
-// Lo que llega del buzón es el mismo JSON, sin base64
-const { normalizar } = require("./datos.js");
-assert.strictEqual(normalizar(e1).fcMedia, 151);
 assert.strictEqual(normalizar({ fecha: "mañana" }), null);
-console.log("datos: 7 pruebas OK");
+console.log("datos: OK");
