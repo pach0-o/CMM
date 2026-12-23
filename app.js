@@ -218,10 +218,11 @@ function pintarHoy() {
   const deHoy = hecho ? entreno : anotado;
   const v = vuelta(D.deSemana(D.semana));
   // Ya avisó que no podía. Un dolor o una enfermedad de ayer también cuentan: no se le ofrece recuperarla
-  const avisado = E.imprevistos.some((i) => i.fecha === D.hoy || (tipo === "ayer" && i.fecha === sumarDias(D.hoy, -1) && ["dolor", "enfermo"].includes(i.motivo)));
+  const cuidar = E.imprevistos.some((i) => i.fecha === sumarDias(D.hoy, -1) && ["dolor", "enfermo"].includes(i.motivo));
+  const avisado = E.imprevistos.some((i) => i.fecha === D.hoy) || (tipo === "ayer" && cuidar);
   const { tono, cara, voz } = escenaDe({
     tipo, sesion: tipoDe(s.sesiones[0]?.titulo), fecha: D.hoy, racha: deHoy && !D.sesionDe[deHoy.fecha] ? 0 : D.racha, completa: v.total > 0 && v.hechas === v.total,
-    molestia: deHoy?.rodilla ?? 0, salidas: D.entrenos.length, sinPlan: !D.estados.length, avisado, anotada: !hecho && !!anotado, esCarrera: D.carrera?.fecha === D.hoy,
+    molestia: deHoy?.rodilla ?? 0, salidas: D.entrenos.length, sinPlan: !D.estados.length, avisado, cuidar, anotada: !hecho && !!anotado, esCarrera: D.carrera?.fecha === D.hoy,
   });
   $("v-hoy").dataset.tipo = tipo;
   if (E.pestana === "hoy") tonar(tono);
@@ -485,7 +486,8 @@ function pintarPeloton() {
     f.nombre.value ||= E.perfil?.nombre || "";
     return;
   }
-  const gente = p.miembros.map((m, i) => ({ ...m, look: lookDe(i) })).sort((a, b) => !!b.yo - !!a.yo);
+  // Desde el 1: el 0 es el quiltro de Bidii, el que sale en Hoy
+  const gente = p.miembros.map((m, i) => ({ ...m, look: lookDe(i + 1) })).sort((a, b) => !!b.yo - !!a.yo);
   const hechas = gente.reduce((a, m) => a + m.hechas, 0), total = gente.reduce((a, m) => a + m.total, 0), yo = gente.find((m) => m.yo);
   $("pel-titulo").textContent = p.nombre;
   $("pel-bajada").textContent = gente.length === 1 ? "Por ahora estás tú. Invita a alguien y aquí verán la semana de cada uno."

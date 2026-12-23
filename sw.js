@@ -3,7 +3,7 @@
 // Solo guarda la app (sus archivos, la marca y la fuente). El buzón NO pasa por aquí: son datos privados con clave.
 // Al publicar un cambio: subir VERSION y el ?v= de index.html (sw.test.js revisa que calcen). Así nunca se mezcla
 // el index nuevo con un app.js viejo, que dejaba la pantalla en blanco.
-const VERSION = 10;
+const VERSION = 11;
 const CACHE = `bidii-v${VERSION}`;
 const CODIGO = ["app.css", "app.js", "plan.js", "racha.js", "datos.js", "cumplimiento.js", "hoy.js", "personaje.js", "marca/marca.css"];
 const ARCHIVOS = [...CODIGO.map((f) => `${f}?v=${VERSION}`), "./", "index.html", "manifest.json", "icono.png",
