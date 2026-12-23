@@ -19,6 +19,14 @@ function situacionDe({ estados, entrenos, hoy }) {
   return con(hoy < estados[0].fecha ? "antes" : "descanso");
 }
 
+// De qué tipo es una sesión según su título: decide el color, la cara y el consejo del día
+function tipoDe(titulo) {
+  const t = titulo || "";
+  if (/tirada|larg[ao]\b|fondo/i.test(t)) return "larga";
+  if (/calidad|serie|intervalo|pasada|progresiv|\d\s*[×x]\s*\d|\bRC\b|tempo|fartlek|cuesta|umbral|ritmo(?! (suave|c[oó]modo|f[aá]cil))/i.test(t)) return "cal";
+  return /descanso/i.test(t) ? "desc" : "z2";
+}
+
 // Separa el título en lo que se lee de lejos y el resto:
 // "Calidad: 4x1 km a 5:05" → { grande: "4×1 km", detalle: "Calidad a 5:05" }
 function titular(titulo) {
@@ -72,5 +80,5 @@ function vuelta(sesionesSemana) {
 if (typeof module !== "undefined") {
   globalThis.objetivoDe ||= require("./cumplimiento.js").objetivoDe;
   globalThis.sumarDias ||= require("./racha.js").sumarDias;
-  module.exports = { situacionDe, titular, planificado, vuelta, lunesSugerido };
+  module.exports = { situacionDe, titular, planificado, vuelta, lunesSugerido, tipoDe };
 }

@@ -1,7 +1,7 @@
 // Ejecutar:  node cmm/hoy.test.js
 const assert = require("assert");
 const fs = require("fs");
-const { situacionDe, titular, planificado, vuelta, lunesSugerido } = require("./hoy.js");
+const { situacionDe, titular, planificado, vuelta, lunesSugerido, tipoDe } = require("./hoy.js");
 const { calcularRacha } = require("./racha.js");
 
 const PLAN = [
@@ -48,6 +48,13 @@ const casos = {
   "1h 20 min suave": ["80 min", "1h 20 min suave"],
 };
 for (const [t, [grande, detalle]] of Object.entries(casos)) assert.deepEqual(titular(t), { grande, detalle }, t);
+
+for (const [tipo, titulos] of Object.entries({
+  larga: ["S5 · 🏃 Tirada larga 13 km", "Trote largo 16 km", "Fondo 18 km"],
+  cal: ["Calidad: Umbral 3x2 km a 5:30", "Intervalos 5 de 1 km", "Pasadas de 400 m", "Progresivo 8 km con cuestas largas", "6 km a ritmo de carrera"],
+  z2: ["Rodaje Z2 45 min", "Recuperacion 30 min", "5 km ritmo suave", "30 min a ritmo cómodo"],
+  desc: ["Descanso"],
+})) for (const t of titulos) assert.equal(tipoDe(t), tipo, t);
 
 const p = (...titulos) => planificado(titulos.map((titulo) => ({ titulo })));
 assert.deepEqual(p("Calidad: 4x1 km a 5:05"), { km: 4 });

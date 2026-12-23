@@ -12,10 +12,9 @@
 <meta name="apple-mobile-web-app-title" content="Bidii">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="icon" href="marca/favicon-32.png">
-<meta name="theme-color" content="#FFF5E8" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#0F2038" media="(prefers-color-scheme: dark)">
-<link rel="stylesheet" href="marca/marca.css">
-<link rel="stylesheet" href="app.css">
+<meta name="theme-color" content="#FFF5E8">
+<link rel="stylesheet" href="marca/marca.css?v=10">
+<link rel="stylesheet" href="app.css?v=10">
 </head>
 <body>
 <!-- Íconos por tipo de sesión -->
@@ -28,7 +27,7 @@
 
 <!-- Entrada: solo sin cuenta. Cada paso es una pantalla -->
 <main id="entrada" class="entrada" hidden>
-  <picture><source srcset="marca/logo-oscuro.svg" media="(prefers-color-scheme: dark)"><img class="logo" src="marca/logo-claro.svg" alt="Bidii"></picture>
+  <div class="cabecera"><img class="logo claro" src="marca/logo-claro.svg" alt="Bidii"><img class="logo oscuro" src="marca/logo-oscuro.svg" alt="Bidii"><span id="en-personaje"></span></div>
 
   <form class="paso" id="en-codigo" hidden>
     <h1 tabindex="-1">Tu plan de running, día a día</h1>
@@ -83,25 +82,24 @@
   <!-- HOY -->
   <section class="vista" id="v-hoy" aria-label="Hoy">
     <header class="cabecera">
-      <picture><source srcset="marca/logo-oscuro.svg" media="(prefers-color-scheme: dark)"><img class="logo" src="marca/logo-claro.svg" alt="Bidii"></picture>
+      <img class="logo claro" src="marca/logo-claro.svg" alt="Bidii"><img class="logo oscuro" src="marca/logo-oscuro.svg" alt="Bidii">
       <span id="hoy-racha" class="num"></span>
     </header>
     <p class="aviso" id="aviso" role="status" hidden></p>
-    <div class="pista" id="pista">
-      <svg viewBox="0 0 360 466" role="img" id="pista-dibujo" aria-label="">
-        <path class="p-suelo" d="M180 440A154 154 0 0 1 26 286V176A154 154 0 0 1 334 176V286A154 154 0 0 1 180 440"/>
-        <path class="p-hecho" id="pintado" pathLength="100" d="M180 440A154 154 0 0 1 26 286V176A154 154 0 0 1 334 176V286A154 154 0 0 1 180 440"/>
-        <path class="p-linea" d="M180 447A161 161 0 0 1 19 286V176A161 161 0 0 1 341 176V286A161 161 0 0 1 180 447"/>
-        <path class="p-linea" d="M180 433A147 147 0 0 1 33 286V176A147 147 0 0 1 327 176V286A147 147 0 0 1 180 433"/>
+    <div class="que">
+      <h1 id="hoy-grande" tabindex="-1"></h1>
+      <p id="hoy-detalle"></p>
+      <p class="tenue" id="hoy-nota"></p>
+    </div>
+    <div class="escena">
+      <svg viewBox="0 0 390 400" preserveAspectRatio="xMidYMax slice" role="img" id="pista-dibujo" aria-label="">
+        <path class="p-suelo" d="M-40 372C80 372 190 352 262 276S356 90 452 60"/>
+        <path class="p-hecho" id="pintado" pathLength="100" d="M-40 372C80 372 190 352 262 276S356 90 452 60"/>
+        <g id="carriles"></g>
         <g id="tramos"></g>
-        <path class="p-meta" d="M180 419V461"/>
-        <circle class="p-sol" id="sol" r="15"/>
+        <g id="corredor" transform="translate(122.6 129.3) scale(1.657)"></g>
       </svg>
-      <div class="centro-pista" id="centro">
-        <h1 id="hoy-grande" tabindex="-1"></h1>
-        <p id="hoy-detalle"></p>
-        <p class="tenue" id="hoy-nota"></p>
-      </div>
+      <p class="dice" id="hoy-voz" role="status"></p>
     </div>
     <div class="acciones">
       <p class="dicho" id="hoy-dicho" role="status" hidden></p>
@@ -116,7 +114,7 @@
   <section class="vista" id="v-plan" aria-label="Plan" hidden>
     <h1 class="titulo" id="plan-titulo"></h1>
     <p class="tenue" id="plan-vacio" hidden>Aún no tienes sesiones. Tráelas desde una foto, un PDF o un mensaje, o escríbelas a mano.</p>
-    <section id="bloque-semana"><h2 id="t-semana">Esta semana</h2><ol class="filas" id="semana"></ol></section>
+    <section id="bloque-semana"><h2 id="t-semana">Esta semana</h2><ol class="bloques" id="semana"></ol></section>
     <section id="bloque-proxima"><h2>La próxima</h2><ol class="filas" id="semana-proxima"></ol></section>
     <details id="bloque-completo"><summary id="t-plan">Ver todo el plan</summary><div id="plan"></div></details>
 
@@ -156,7 +154,7 @@
     <h1 class="titulo" id="pel-titulo">Pelotón</h1>
     <p class="tenue" id="pel-bajada" role="status"></p>
     <div id="con-peloton" hidden>
-      <svg class="pista-gente" id="pel-pista" viewBox="-12 -8 324 176" role="img" aria-label="Avance de la semana de cada persona"></svg>
+      <svg class="pista-gente" id="pel-pista" viewBox="-12 -22 324 196" role="img" aria-label="Avance de la semana de cada persona"></svg>
       <p class="dicho" id="pel-bidiis" hidden></p>
       <ul class="gente" id="gente"></ul>
       <p class="error" id="gente-error" role="alert" hidden></p>
@@ -179,7 +177,7 @@
   <!-- YO -->
   <section class="vista" id="v-yo" aria-label="Yo" hidden>
     <h1 class="titulo">Tu constancia</h1>
-    <div class="racha"><strong class="num" id="racha">0</strong><p><span id="racha-que">sesiones seguidas</span><span class="tenue" id="mejor"></span></p></div>
+    <div class="racha"><strong class="num" id="racha">0</strong><p class="racha-txt"><span id="racha-que">sesiones seguidas</span><span class="tenue" id="mejor"></span></p><span id="yo-personaje"></span></div>
     <section id="bloque-cadena">
       <h2>La cadena <small class="num" id="cadena-cuenta"></small></h2>
       <ol class="cadena" id="cadena"></ol>
@@ -279,11 +277,12 @@
 </dialog>
 <input type="file" id="foto-archivo" accept="image/*" hidden>
 
-<script src="plan.js"></script>
-<script src="racha.js"></script>
-<script src="datos.js"></script>
-<script src="cumplimiento.js"></script>
-<script src="hoy.js"></script>
-<script src="app.js"></script>
+<script src="plan.js?v=10"></script>
+<script src="racha.js?v=10"></script>
+<script src="datos.js?v=10"></script>
+<script src="cumplimiento.js?v=10"></script>
+<script src="hoy.js?v=10"></script>
+<script src="personaje.js?v=10"></script>
+<script src="app.js?v=10"></script>
 </body>
 </html>
