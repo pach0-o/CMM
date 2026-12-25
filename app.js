@@ -3,7 +3,7 @@
 // Todo cambio pasa por el estado E y termina en pintar(): la página nunca se recarga.
 
 const BUZON = "https://bidii-buzon.pachomilo2.workers.dev";
-const GUARDADO = { entrenos: "cmm.entrenos", plan: "bidii.plan", perfil: "bidii.perfil", clave: "bidii.clave", bidiis: "bidii.bidiis" };
+const GUARDADO = { entrenos: "cmm.entrenos", plan: "bidii.plan", perfil: "bidii.perfil", clave: "bidii.clave", bidiis: "bidii.bidiis", movidas: "bidii.movidas", guarde: "bidii.guarde" };
 const DIAS = ["domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"];
 const MESES = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
 
@@ -56,6 +56,7 @@ const objeto = (x) => (x && typeof x === "object" && !Array.isArray(x) ? x : nul
 const E = {
   guardados: objeto(leer(GUARDADO.entrenos)) || {},
   plan: lista(leer(GUARDADO.plan)), // null = la cuenta de Pacho, que usa plan.js
+  movidas: objeto(leer(GUARDADO.movidas)) || {}, // días que Pacho cambió sobre plan.js: { original: nuevo }
   perfil: objeto(leer(GUARDADO.perfil)),
   pestana: "hoy", equipo: [], imprevistos: [], conexion: "",
   reciente: null,       // fecha que se acaba de anotar aquí
@@ -76,7 +77,8 @@ function numerarSemanas(sesiones) {
 function calcular() {
   const hoy = hoyLocal();
   const entrenos = Object.values(E.guardados).sort((a, b) => b.fecha.localeCompare(a.fecha));
-  const plan = E.plan ? numerarSemanas(E.plan) : window.PLAN;
+  const plan = E.plan ? numerarSemanas(E.plan)
+    : window.PLAN.map((s) => ({ ...s, fecha: E.movidas[s.fecha] || s.fecha })).sort((a, b) => a.fecha.localeCompare(b.fecha));
   const carrera = E.perfil ? E.perfil.carrera : E.plan ? null : { nombre: "Media de Concepción", fecha: "2027-03-07" };
   const { racha, mejor, estados } = calcularRacha(plan, entrenos, hoy);
   const situacion = situacionDe({ estados, entrenos, hoy });
@@ -255,6 +257,9 @@ function pintarHoy() {
     if (tipo === "sin-plan") { accion = ["Anotar una salida", salida]; otras.push(["Traer mi plan", () => traerPlan("archivo")]); }
     else otras.push([D.carrera?.fecha === D.hoy ? "Ya la corrí" : "Corrí igual", salida]);
   }
+  // Hoy no tiene sesión propia y esta semana quedó una sin hacer: quizás corrió hoy esa
+  const quedo = ["descanso", "ayer"].includes(tipo) && !cuidar && D.estados.filter((x) => x.estado === "perdida" && x.fecha >= lunesDe(D.hoy)).pop();
+  if (quedo) otras.push([`Hice la del ${dia(quedo.fecha)}`, () => loHice([quedo])]);
   principal.hidden = !accion;
   if (accion) { principal.textContent = accion[0]; principal.onclick = accion[1]; }
   $("hoy-otras").replaceChildren(...otras.map(([t, f]) => boton("", t, f)));
@@ -322,17 +327,21 @@ function pintarPlan() {
     if (s.fecha < D.hoy && !s.entreno) li.append(boton("enlace", "La hice, anotarla", () => loHice([s])));
     return li;
   };
+  const conMover = (li, s) => {
+    if (s.fecha >= D.hoy && !s.entreno && s.fecha !== carrera?.fecha) li.append(boton("enlace", "Cambiar de día", () => abrirMover(s)));
+    return li;
+  };
   const enSemana = D.deSemana(semana), siguiente = D.deSemana(semana + 1);
   $("bloque-semana").hidden = !enSemana.length;
   $("t-semana").textContent = E.plan ? `Semana ${semana}` : `Semana ${semana} de ${D.semanas}`;
   $("semana").replaceChildren(...enSemana.map((s) => { // cada sesión, un bloque con el color de su tipo
-    const li = conAnotar(s), tipo = tipoDe(s.titulo);
+    const li = conMover(conAnotar(s), s), tipo = tipoDe(s.titulo);
     if (s.estado !== "perdida") li.dataset.tono = TONO[tipo]; // la que no se pudo queda sin color, sin retar
     li.querySelector(".ico").outerHTML = personaje(s.estado === "hecha" ? "feliz" : s.estado === "perdida" ? "tranqui" : CARA[tipo]);
     return li;
   }));
   $("bloque-proxima").hidden = !siguiente.length;
-  $("semana-proxima").replaceChildren(...siguiente.map((s) => filaSesion(s)));
+  $("semana-proxima").replaceChildren(...siguiente.map((s) => conMover(filaSesion(s), s)));
   $("bloque-completo").hidden = !estados.length;
   $("t-plan").textContent = `Ver ${D.semanas === 1 ? "la semana" : `las ${D.semanas} semanas`}`;
   $("plan").replaceChildren(...Array.from({ length: D.semanas }, (_, i) => i + 1).filter((n) => D.deSemana(n).length).map((n) => {
@@ -382,6 +391,54 @@ async function guardarPlanYa(cambiar, idError) {
   pintar();
   return true;
 }
+// Cambia de día todo lo que toca en una fecha. Devuelve el error, o "" si quedó
+function moverSesion(de, a) {
+  return colaPlan = colaPlan.catch(() => {}).then(async () => {
+    const r = await pedir("/plan/mover", { de, a });
+    if (!r.ok || !r.datos) return r.error || "Se cortó la respuesta. Intenta de nuevo.";
+    if (r.datos.plan) { E.plan = r.datos.plan; escribir(GUARDADO.plan, E.plan); }
+    else { E.movidas = r.datos.movidas; escribir(GUARDADO.movidas, E.movidas); }
+    escribir(GUARDADO.guarde, Date.now());
+    pintar();
+    return "";
+  });
+}
+// Los días de `desde` a `hasta` sin otra sesión ni otro entreno: hay un entreno por día, y no puede cumplir dos sesiones
+function diasLibres(fecha, desde, hasta) {
+  const dias = [];
+  for (let f = desde; f <= hasta; f = sumarDias(f, 1)) if (f === fecha || (!D.plan.some((s) => s.fecha === f) && !E.guardados[f])) dias.push(f);
+  return dias;
+}
+function opcionesDeDia(caja, nombre, dias, elegido) {
+  caja.replaceChildren(...dias.map((f) => {
+    const l = el("label"), i = el("input");
+    i.type = "radio"; i.name = nombre; i.value = f; i.checked = f === elegido;
+    l.append(i, el("span", "", f === D.hoy ? "Hoy" : f === sumarDias(D.hoy, -1) ? "Ayer" : f === sumarDias(D.hoy, 1) ? "Mañana" : bonita(f)));
+    return l;
+  }));
+}
+let porMover = null;
+function abrirMover(s) {
+  porMover = s.fecha;
+  const lunes = lunesDe(s.fecha), dias = diasLibres(s.fecha, lunes > D.hoy ? lunes : D.hoy, sumarDias(lunes, 6)).filter((f) => f !== s.fecha);
+  $("m-que").textContent = `${D.plan.filter((x) => x.fecha === s.fecha).map((x) => sinPrefijo(x.titulo)).join(" y ")}, ${bonita(s.fecha)}`;
+  opcionesDeDia($("m-dias"), "dia", dias, dias.length === 1 ? dias[0] : null);
+  $("m-cuales").hidden = $("m-ok").hidden = !dias.length;
+  const ayer = dias.includes(D.hoy) && D.estados.some((x) => x.estado === "pendiente" && x.fecha < D.hoy);
+  $("m-nota").textContent = ayer ? "Ojo: la sesión de ayer todavía la puedes hacer hoy. Si pones esta hoy, la de ayer se pierde." : dias.length ? "Dentro de la misma semana, tu racha sigue igual." : "No quedan días libres esa semana. Mueve otra sesión primero.";
+  mostrar("m-error", "");
+  abrir("mover", "Cambiar de día");
+}
+$("f-mover").addEventListener("submit", async (ev) => {
+  ev.preventDefault();
+  const a = ev.target.querySelector("[name=dia]:checked")?.value, b = $("m-ok");
+  if (!a) return mostrar("m-error", "Elige un día.");
+  b.disabled = true; mostrar("m-error", "");
+  const error = await moverSesion(porMover, a);
+  b.disabled = false;
+  if (error) return mostrar("m-error", error);
+  hoja.close();
+});
 $("sesion-form").addEventListener("submit", async (ev) => {
   ev.preventDefault();
   const fecha = $("sesion-fecha").value, titulo = $("sesion-texto").value.trim();
@@ -725,7 +782,7 @@ function loHice(sesiones) {
   else abrirCambie(registro, "Tu plan no dice cuánto era. ¿Cuánto hiciste?");
 }
 function corregir(e, nota = "Si saliste dos veces, pon el total del día.") {
-  abrirCambie({ fecha: e.fecha, sesiones: [], km: e.km, minutos: e.minutos && Math.round(e.minutos), entreno: e }, nota);
+  abrirCambie({ fecha: e.fecha, sesiones: [D.sesionDe[e.fecha]].filter(Boolean), km: e.km, minutos: e.minutos && Math.round(e.minutos), entreno: e }, nota);
 }
 
 // Paso 1 (solo si algo cambió): cuánto fue
@@ -733,7 +790,6 @@ function abrirCambie(registro, nota) {
   R = { ...registro, origen: "mano" };
   const f = $("f-cambie");
   f.fecha.max = D.hoy; f.fecha.value = R.fecha;
-  f.fecha.disabled = !!R.entreno; // corregir no cambia el día: sería otro entreno
   f.km.value = R.km == null ? "" : coma(R.km);
   f.minutos.value = R.minutos ?? "";
   mostrar("c-nota", nota); mostrar("c-error", "");
@@ -755,6 +811,7 @@ $("f-cambie").addEventListener("submit", (ev) => {
 // Se guarda un entreno por día: si ya había uno, se corrige a la vista en vez de reemplazarlo callado
 function yaHabia(fecha) {
   const e = E.guardados[fecha];
+  if (e && R.entreno && R.entreno.fecha !== fecha) { mostrar("c-error", "Ese día ya tienes otro entreno."); return true; }
   if (!e || R.entreno) return false;
   corregir(e, `Ese día ya tenías ${cuanto({ km: e.km, minutos: e.minutos }) || "un entreno"}. Si saliste dos veces, pon el total.`);
   return true;
@@ -768,11 +825,13 @@ function abrirSentir(registro) {
   R = registro;
   const f = $("f-sentir"), previo = R.entreno || E.guardados[R.fecha];
   f.reset();
-  // "Lo hice" sobre la sesión de ayer: se puede haber corrido ayer u hoy
-  const deAyer = R.origen === "plan" && R.fecha === sumarDias(D.hoy, -1) && !E.guardados[D.hoy] && !D.estados.some((s) => s.fecha === D.hoy);
-  $("s-cuando").hidden = !deAyer;
-  if (deAyer) f.cuando.value = "ayer";
-  $("s-resumen").textContent = [cuanto(R) + (R.origen === "plan" ? ", según el plan" : ""), !deAyer && R.fecha !== D.hoy && bonita(R.fecha)].filter(Boolean).join(" · ");
+  // Una sesión que ya pasó se puede haber corrido ese día o cualquiera libre de esa semana (la del domingo, también el lunes)
+  const tocaba = R.sesiones?.[0]?.fecha, ayer = sumarDias(D.hoy, -1);
+  const limite = tocaba && [sumarDias(lunesDe(tocaba), 6), sumarDias(tocaba, 1)].sort().pop();
+  const dias = tocaba && ["plan", "foto"].includes(R.origen) && !R.entreno && !R.diaDeFoto ? diasLibres(tocaba, tocaba, limite < D.hoy ? limite : D.hoy) : [];
+  $("s-cuando").hidden = dias.length < 2;
+  opcionesDeDia($("s-dias"), "cuando", dias, R.cuando || (tocaba === ayer ? ayer : null)); // más atrás no se supone: que lo diga
+  $("s-resumen").textContent = [cuanto(R) + (R.origen === "plan" ? ", según el plan" : ""), dias.length < 2 && R.fecha !== D.hoy && bonita(R.fecha)].filter(Boolean).join(" · ");
   $("s-resumen").hidden = R.origen === "respuestas";
   if (previo?.esfuerzo != null) f.esfuerzo.value = previo.esfuerzo;
   R.rodilla = previo?.rodilla ?? 0; // al corregir se respeta el valor que había, aunque no sea uno de los tres
@@ -788,12 +847,13 @@ function abrirSentir(registro) {
 }
 $("f-sentir").addEventListener("change", (ev) => {
   if (ev.target.name === "rodilla") R.rodilla = Number(ev.target.value);
-  if (ev.target.name === "cuando") R.fecha = ev.target.value === "hoy" ? D.hoy : sumarDias(D.hoy, -1);
+  if (ev.target.name === "cuando") R.fecha = R.cuando = ev.target.value;
   if (ev.target.name === "esfuerzo") mostrar("s-error", "");
 });
 $("f-sentir").addEventListener("submit", async (ev) => {
   ev.preventDefault();
   const f = ev.target, b = f.querySelector("[type=submit]");
+  if (!$("s-cuando").hidden && !f.querySelector("[name=cuando]:checked")) { mostrar("s-error", "Falta el día: ¿cuándo la hiciste?"); return f.querySelector("[name=cuando]").focus(); }
   if (!f.esfuerzo.value) { mostrar("s-error", "Falta el esfuerzo: elige del 1 al 10."); return f.esfuerzo[0].focus(); }
   const datos = { fecha: R.fecha, esfuerzo: Number(f.esfuerzo.value), rodilla: R.rodilla };
   const contado = f.sensacion.value.trim();
@@ -802,9 +862,17 @@ $("f-sentir").addEventListener("submit", async (ev) => {
     for (const campo of ["km", "minutos", "fc_media"]) if (R[campo] != null) datos[campo] = R[campo];
     if (R.entreno && R.origen === "mano") { datos.km ??= ""; datos.minutos ??= ""; } // vacío = lo borró al corregir
     datos[R.origen === "plan" ? "segun_plan" : "a_mano"] = true;
+    if (R.entreno && R.entreno.fecha !== R.fecha) datos.era = R.entreno.fecha; // corrigió el día
     datos.sin_feedback = true; // primero se guarda; el feedback se pide después, sin hacer esperar
   }
   b.disabled = true; b.textContent = "Guardando…"; mostrar("s-error", "");
+  // La hizo otro día de esa semana: la sesión se mueve a ese día, y así cuenta para la racha y el feedback la entiende
+  const tocaba = R.sesiones?.[0]?.fecha;
+  if (tocaba && (R.fecha > sumarDias(tocaba, 1) || ((R.entreno || R.movida) && R.fecha < tocaba)) && lunesDe(R.fecha) === lunesDe(tocaba) && !D.plan.some((s) => s.fecha === R.fecha)) {
+    const error = await moverSesion(tocaba, R.fecha);
+    if (error) { b.disabled = false; b.textContent = "Guardar"; return mostrar("s-error", error); }
+    R.sesiones = R.sesiones.map((s) => ({ ...s, fecha: R.fecha })); R.movida = true; // si falla el guardado y elige otro día, se mueve desde aquí
+  }
   const r = await pedir(R.origen === "respuestas" ? "/entreno/respuestas" : "/entreno", datos);
   b.disabled = false; b.textContent = "Guardar";
   if (!r.ok || !r.datos?.entreno) {
@@ -814,6 +882,8 @@ $("f-sentir").addEventListener("submit", async (ev) => {
   }
   mostrar("aviso", "");
   hoja.close();
+  if (datos.era) delete E.guardados[datos.era];
+  escribir(GUARDADO.guarde, Date.now());
   E.reciente = datos.fecha;
   E.intentados.delete(datos.fecha);
   recibir([r.datos.entreno]);
@@ -902,7 +972,7 @@ $("foto-archivo").addEventListener("change", async () => {
 });
 $("f-foto").addEventListener("submit", (ev) => {
   ev.preventDefault();
-  if (!$("foto-dia").hidden && ev.target.dia.value === "foto") { R.fecha = R.fechaFoto; R.entreno = undefined; } // ya no corrige el que abrió: es otro día
+  if (!$("foto-dia").hidden && ev.target.dia.value === "foto") { R.fecha = R.fechaFoto; R.entreno = undefined; R.diaDeFoto = true; } // ya no corrige el que abrió: es otro día
   if (!E.guardados[R.fecha]?.segunPlan && yaHabia(R.fecha)) return; // sobre un "Lo hice", la foto trae lo medido
   abrirSentir(R);
 });
@@ -974,6 +1044,7 @@ let sincronizando = false;
 async function sincronizar() {
   if (sincronizando) return;
   sincronizando = true;
+  const partio = Date.now(), cambio = () => (leer(GUARDADO.guarde) || 0) >= partio;
   const [entrenos, plan, perfil, imprevistos] = await Promise.all(["/entrenos", "/plan", "/perfil", "/imprevistos"].map((r) => pedir(r)));
   sincronizando = false;
   if (entrenos.estado === 401) { // la clave ya no sirve: se olvida, junto con los datos de esa cuenta
@@ -982,12 +1053,23 @@ async function sincronizar() {
     mostrar("clave-error", "Esa clave no funciona. Revisa que esté completa.");
     return;
   }
+  if (cambio()) return sincronizar(); // guardó o movió algo mientras bajaba: esto ya es viejo y lo desharía en pantalla
   E.conexion = entrenos.ok ? "Todo respaldado." : "Sin conexión: ves lo último guardado.";
   const perfilAntes = JSON.stringify(E.perfil);
   if (plan.ok) { E.plan = plan.datos; escribir(GUARDADO.plan, E.plan); } // null = la cuenta de Pacho, que usa plan.js
+  if (plan.ok && !plan.datos) {
+    const movidas = await pedir("/plan/mover");
+    if (movidas.ok && objeto(movidas.datos) && !cambio()) { E.movidas = movidas.datos; escribir(GUARDADO.movidas, E.movidas); }
+  }
   if (perfil.ok) { E.perfil = perfil.datos; escribir(GUARDADO.perfil, E.perfil); }
   if (imprevistos.ok) E.imprevistos = imprevistos.datos;
   const habia = Object.keys(E.guardados).length;
+  // Lo que ya no está en la nube (se corrigió el día en otro teléfono) sale de aquí. Recién guardado no: Cloudflare demora hasta un minuto en mostrarlo
+  if (entrenos.ok && Date.now() - (leer(GUARDADO.guarde) || 0) > 120000) {
+    const estan = new Set(entrenos.datos.map((e) => e.fecha)), sobran = Object.keys(E.guardados).filter((f) => !estan.has(f));
+    for (const f of sobran) delete E.guardados[f];
+    if (sobran.length) escribir(GUARDADO.entrenos, E.guardados);
+  }
   const nuevos = recibir(entrenos.ok ? entrenos.datos : []);
   if (JSON.stringify(E.perfil) !== perfilAntes) llenarPerfil(); // si no cambió, no se borra lo que esté escribiendo
   if (nuevos && habia) mostrar("aviso", nuevos === 1 ? "Llegó un entreno nuevo." : `Llegaron ${nuevos} entrenos nuevos.`);

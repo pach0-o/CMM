@@ -55,6 +55,9 @@ for (const [tipo, titulos] of Object.entries({
   z2: ["Rodaje Z2 45 min", "Recuperacion 30 min", "5 km ritmo suave", "30 min a ritmo cómodo"],
   desc: ["Descanso"],
 })) for (const t of titulos) assert.equal(tipoDe(t), tipo, t);
+assert.equal(tipoDe("8 km suave + 4x100 m"), "z2", "las rectas al final no lo hacen un día de series");
+assert.equal(tipoDe("Calidad: 6x800 m, trote suave entre medio"), "cal");
+assert.equal(tipoDe("2 km suave + 5x1000 m"), "cal");
 
 const p = (...titulos) => planificado(titulos.map((titulo) => ({ titulo })));
 assert.deepEqual(p("Calidad: 4x1 km a 5:05"), { km: 4 });

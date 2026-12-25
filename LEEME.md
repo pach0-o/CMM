@@ -19,5 +19,6 @@ GitHub Pages tarda ~1 minuto en mostrar la versión nueva.
 ## Antes de publicar
 
 - **Cambió el plan** (se edita en el calendario de iCloud "21k sub 2hrs!"): corre `jarvis-voz/.venv/Scripts/python.exe -X utf8 cmm/generar_plan.py` para regenerar `plan.js`. Usa la conexión a iCloud de Jarvis, así que solo funciona en el PC, no en el repo CMM.
-- **Cambió la lógica o la pantalla:** corre todos los `cmm/*.test.js` y `node buzon/worker.test.mjs`, y recorre la app con `node buzon/servidor-prueba.mjs`. Si cambian los archivos, sube `VERSION` en `sw.js` y el `?v=` de `index.html` (`node cmm/sw.test.js` revisa que calcen).
-- **Cambiaron las instrucciones del coach de Pacho:** se editan en `buzon/coach.txt` (privado) y se suben desde `buzon/` con `npx wrangler kv key put instrucciones --path coach.txt --binding BUZON --remote`.
+- **Cambió la lógica o la pantalla:** corre todos los `cmm/*.test.js`, `node buzon/worker.test.mjs` y `node buzon/lectura.test.mjs`, y recorre la app con `node buzon/servidor-prueba.mjs`. Si cambian los archivos, sube `VERSION` en `sw.js` y el `?v=` de `index.html` (`node cmm/sw.test.js` revisa que calcen).
+- **Si Pacho cambia un día desde la app**, queda en la llave `movidas` del buzón y no en el calendario de iCloud (Tabia sigue mostrando el día original). Solo se aplica si `plan.js` todavía trae la sesión en la fecha original.
+- **Cambió el perfil de Pacho para el feedback** (cómo se responde está en `COACH_GENERAL`, en `worker.js`): se edita en `buzon/coach.txt` (privado) y se sube desde `buzon/` con `npx wrangler kv key put instrucciones --path coach.txt --binding BUZON --remote`.

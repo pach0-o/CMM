@@ -21,7 +21,8 @@ function situacionDe({ estados, entrenos, hoy }) {
 
 // De qué tipo es una sesión según su título: decide el color, la cara y el consejo del día
 function tipoDe(titulo) {
-  const t = titulo || "";
+  let t = titulo || "";
+  if (/suave|\bz2\b|rodaje/i.test(t)) t = t.replace(/\d+\s*[×x]\s*(?:[5-9]\d|1[0-5]\d)\s*m\b/gi, ""); // "8 km suave + 4x100 m": las rectas no lo hacen un día de series
   if (/tirada|larg[ao]\b|fondo/i.test(t)) return "larga";
   if (/calidad|serie|intervalo|pasada|progresiv|\d\s*[×x]\s*\d|\bRC\b|tempo|fartlek|cuesta|umbral|ritmo(?! (suave|c[oó]modo|f[aá]cil))/i.test(t)) return "cal";
   return /descanso/i.test(t) ? "desc" : "z2";

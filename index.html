@@ -13,8 +13,8 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="icon" href="marca/favicon-32.png">
 <meta name="theme-color" content="#FFF5E8">
-<link rel="stylesheet" href="marca/marca.css?v=12">
-<link rel="stylesheet" href="app.css?v=12">
+<link rel="stylesheet" href="marca/marca.css?v=13">
+<link rel="stylesheet" href="app.css?v=13">
 </head>
 <body>
 <!-- Íconos por tipo de sesión -->
@@ -241,7 +241,7 @@
 
   <form data-panel="sentir" id="f-sentir">
     <p class="tenue" id="s-resumen"></p>
-    <fieldset id="s-cuando"><legend>¿Cuándo la hiciste?</legend><div class="opciones dos"><label><input type="radio" name="cuando" value="ayer"><span>Ayer</span></label><label><input type="radio" name="cuando" value="hoy"><span>Hoy</span></label></div></fieldset>
+    <fieldset id="s-cuando"><legend>¿Cuándo la hiciste?</legend><div class="opciones libres" id="s-dias"></div></fieldset>
     <fieldset><legend>Esfuerzo</legend><div class="diez"><label><input type="radio" name="esfuerzo" value="1"><span>1</span></label><label><input type="radio" name="esfuerzo" value="2"><span>2</span></label><label><input type="radio" name="esfuerzo" value="3"><span>3</span></label><label><input type="radio" name="esfuerzo" value="4"><span>4</span></label><label><input type="radio" name="esfuerzo" value="5"><span>5</span></label><label><input type="radio" name="esfuerzo" value="6"><span>6</span></label><label><input type="radio" name="esfuerzo" value="7"><span>7</span></label><label><input type="radio" name="esfuerzo" value="8"><span>8</span></label><label><input type="radio" name="esfuerzo" value="9"><span>9</span></label><label><input type="radio" name="esfuerzo" value="10"><span>10</span></label></div><div class="extremos tenue"><span>muy suave</span><span>a tope</span></div></fieldset>
     <fieldset><legend>¿Alguna molestia?</legend><div class="opciones tres"><label><input type="radio" name="rodilla" value="0"><span>Ninguna</span></label><label><input type="radio" name="rodilla" value="3"><span>Un poco</span></label><label><input type="radio" name="rodilla" value="6"><span>Harta</span></label></div></fieldset>
     <label class="campo">Algo más que contar (opcional)<input name="sensacion" maxlength="300" autocomplete="off"></label>
@@ -270,6 +270,14 @@
     <button class="enlace centro" type="button" id="foto-corregir">Corregir a mano</button>
   </form>
 
+  <form data-panel="mover" id="f-mover">
+    <p id="m-que"></p>
+    <fieldset id="m-cuales"><legend>¿Para qué día?</legend><div class="opciones libres" id="m-dias"></div></fieldset>
+    <p class="tenue" id="m-nota"></p>
+    <p class="error" id="m-error" role="alert" hidden></p>
+    <button class="principal" type="submit" id="m-ok">Cambiar de día</button>
+  </form>
+
   <form data-panel="nopude" id="f-nopude">
     <fieldset><legend class="oculto">Motivo</legend><div class="opciones libres"><label><input type="radio" name="motivo" value="no-pude"><span>Falta de tiempo</span></label><label><input type="radio" name="motivo" value="dolor"><span>Dolor</span></label><label><input type="radio" name="motivo" value="enfermo"><span>Enfermedad</span></label><label><input type="radio" name="motivo" value="viaje"><span>Viaje</span></label><label><input type="radio" name="motivo" value="otro"><span>Otra cosa</span></label></div></fieldset>
     <div id="n-otro" hidden><label class="campo">Cuéntame en una línea<input name="texto" maxlength="300" autocomplete="off"></label><button class="secundario" type="submit">Pedir propuesta</button></div>
@@ -279,12 +287,12 @@
 </dialog>
 <input type="file" id="foto-archivo" accept="image/*" hidden>
 
-<script src="plan.js?v=12"></script>
-<script src="racha.js?v=12"></script>
-<script src="datos.js?v=12"></script>
-<script src="cumplimiento.js?v=12"></script>
-<script src="hoy.js?v=12"></script>
-<script src="personaje.js?v=12"></script>
-<script src="app.js?v=12"></script>
+<script src="plan.js?v=13"></script>
+<script src="racha.js?v=13"></script>
+<script src="datos.js?v=13"></script>
+<script src="cumplimiento.js?v=13"></script>
+<script src="hoy.js?v=13"></script>
+<script src="personaje.js?v=13"></script>
+<script src="app.js?v=13"></script>
 </body>
 </html>
